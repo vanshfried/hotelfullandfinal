@@ -1,0 +1,264 @@
+.page {
+  min-height: 100vh;
+  padding: 28px 20px 60px;
+  max-width: 1100px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  background: #faf9f6;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #292921;
+}
+
+.center {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Inter, sans-serif;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 30px;
+  margin: 0;
+}
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.summary div {
+  background: #fff;
+  border: 1px solid #e7e4dc;
+  border-radius: 6px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summary strong {
+  font-size: 24px;
+}
+
+.summary span {
+  font-size: 12px;
+  color: #6b6a5f;
+}
+
+.addForm {
+  background: #fff;
+  border: 1px solid #e7e4dc;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.addForm h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+
+.addRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.addRow input,
+.addRow select {
+  flex: 1 1 180px;
+  padding: 10px 12px;
+  border: 1px solid #d6d2c6;
+  border-radius: 5px;
+  font-size: 14px;
+  background: #fff;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e7e4dc;
+  border-radius: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cardTop h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.cardTop p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #6b6a5f;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.AVAILABLE { background: #e4f4e8; color: #1d6b34; }
+.OCCUPIED { background: #fde7e4; color: #a12a1b; }
+.HELD { background: #fff3d6; color: #8a5a00; }
+.OUT_OF_SERVICE { background: #e8e8e8; color: #555; }
+
+.guest {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  background: #f6f4ee;
+  border-radius: 5px;
+  padding: 10px;
+}
+
+.guest span {
+  color: #6b6a5f;
+}
+
+.upcoming {
+  margin: 0;
+  font-size: 13px;
+  color: #6b6a5f;
+}
+
+.cardActions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.cardActions button:first-child {
+  flex: 1;
+}
+
+.primaryBtn,
+.ghostBtn,
+.dangerBtn {
+  padding: 10px 14px;
+  border-radius: 5px;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.primaryBtn {
+  background: #292921;
+  color: #fff;
+}
+
+.ghostBtn {
+  background: #fff;
+  border-color: #d6d2c6;
+  color: #292921;
+}
+
+.dangerBtn {
+  background: #fff;
+  border-color: #e3b4ae;
+  color: #a12a1b;
+}
+
+.primaryBtn:disabled,
+.ghostBtn:disabled,
+.dangerBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.error {
+  background: #fde7e4;
+  color: #a12a1b;
+  border-radius: 5px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+/* ---------- login ---------- */
+
+.loginPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #1c1b17;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.loginCard {
+  width: 100%;
+  max-width: 380px;
+  background: #faf9f6;
+  border-radius: 6px;
+  padding: 34px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.loginCard h1 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+  margin: 0;
+}
+
+.loginCard p {
+  margin: 0 0 6px;
+  color: #6b6a5f;
+  font-size: 14px;
+}
+
+.loginCard label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.loginCard input {
+  padding: 10px 12px;
+  border: 1px solid #d6d2c6;
+  border-radius: 5px;
+  font-size: 15px;
+}

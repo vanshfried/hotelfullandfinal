@@ -1,0 +1,338 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -------------------------
+// ENUMS
+// -------------------------
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+  NO_SHOW
+}
+
+enum ReservationStatus {
+  HELD
+  CONFIRMED
+  RELEASED
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  CASH
+  UPI
+  CARD
+  OTHER
+}
+
+enum PaymentPurpose {
+  ADVANCE
+  BALANCE
+}
+
+enum PaymentProvider {
+  RAZORPAY
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum AddOnBillingUnit {
+  PER_NIGHT
+  PER_STAY
+}
+
+// -------------------------
+// ROOM MANAGEMENT
+// -------------------------
+
+model RoomType {
+  id           String  @id @default(cuid())
+  name         String  @unique
+  description  String?
+  maxOccupancy Int
+  basePrice    Decimal @db.Decimal(10, 2)
+
+  isActive Boolean     @default(true)
+  images   RoomImage[]
+
+  rooms Room[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RoomImage {
+  id         String  @id @default(cuid())
+  roomTypeId String
+  imageUrl   String
+  altText    String?
+  sortOrder  Int     @default(0)
+  isPrimary  Boolean @default(false)
+  isActive   Boolean @default(true)
+
+  roomType RoomType @relation(fields: [roomTypeId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([roomTypeId, sortOrder])
+  @@index([roomTypeId, isPrimary])
+}
+
+model Room {
+  id         String  @id @default(cuid())
+  roomNumber String  @unique
+  roomTypeId String
+  isActive   Boolean @default(true)
+
+  roomType     RoomType      @relation(fields: [roomTypeId], references: [id])
+  bookingRooms BookingRoom[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// -------------------------
+// BOOKINGS
+// -------------------------
+
+model Booking {
+  id          String    @id @default(cuid())
+  bookingCode String    @unique
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id])
+  guestName   String
+  guestEmail  String
+  guestPhone  String
+
+  checkIn     DateTime @db.Date
+  checkOut    DateTime @db.Date
+  guestsCount Int
+
+  status BookingStatus @default(PENDING_PAYMENT)
+
+  // All monetary values are stored in INR.
+  // subtotal = rooms + add-ons, before GST.
+  subtotal    Decimal @db.Decimal(10, 2)
+  taxRate     Decimal @db.Decimal(5, 2)
+  taxAmount   Decimal @db.Decimal(10, 2)
+  totalAmount Decimal @db.Decimal(10, 2)
+
+  // 50% online, 50% at the property by default.
+  advanceAmount Decimal @db.Decimal(10, 2)
+  balanceAmount Decimal @db.Decimal(10, 2)
+
+  // Temporary room hold expiry.
+  expiresAt   DateTime?
+  confirmedAt DateTime?
+
+  // Cancellation policy snapshot.
+  cancellationDeadline DateTime
+  cancelledAt          DateTime?
+  cancellationReason   String?
+  refundAmount         Decimal   @default(0) @db.Decimal(10, 2)
+
+  policyAcceptedAt DateTime?
+
+  bookingRooms BookingRoom[]
+  addOns       BookingAddOn[]
+  payments     Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([checkIn, checkOut])
+  @@index([status])
+}
+
+// -------------------------
+// PHYSICAL ROOM ALLOCATIONS
+// -------------------------
+
+model BookingRoom {
+  id        String @id @default(cuid())
+  bookingId String
+  roomId    String
+
+  // Snapshot of the nightly price at booking time.
+  nightlyRate Decimal @db.Decimal(10, 2)
+
+  // Number of guests assigned to this physical room.
+  guestsCount Int
+
+  checkIn  DateTime @db.Date
+  checkOut DateTime @db.Date
+
+  reservationStatus ReservationStatus @default(HELD)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  room    Room    @relation(fields: [roomId], references: [id])
+
+  @@unique([bookingId, roomId])
+  @@index([roomId, checkIn, checkOut, reservationStatus])
+}
+
+// -------------------------
+// ADD-ON SERVICES
+// -------------------------
+
+model AddOn {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+
+  price       Decimal          @db.Decimal(10, 2)
+  billingUnit AddOnBillingUnit @default(PER_NIGHT)
+
+  isActive Boolean @default(true)
+
+  bookingAddOns BookingAddOn[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BookingAddOn {
+  id        String @id @default(cuid())
+  bookingId String
+  addOnId   String
+
+  // Snapshot: preserve the name and price used for this booking.
+  name      String
+  unitPrice Decimal @db.Decimal(10, 2)
+
+  quantity   Int
+  nights     Int
+  totalPrice Decimal @db.Decimal(10, 2)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  addOn   AddOn   @relation(fields: [addOnId], references: [id])
+
+  @@index([bookingId])
+}
+
+// -------------------------
+// PAYMENTS
+// -------------------------
+
+model Payment {
+  id        String @id @default(cuid())
+  bookingId String
+
+  purpose PaymentPurpose
+  method  PaymentMethod
+
+  // Only online Razorpay payments have a provider.
+  provider PaymentProvider?
+
+  providerOrderId   String? @unique
+  providerPaymentId String? @unique
+
+  amount         Decimal @db.Decimal(10, 2)
+  refundedAmount Decimal @default(0) @db.Decimal(10, 2)
+
+  currency String        @default("INR")
+  status   PaymentStatus @default(CREATED)
+
+  capturedAt DateTime?
+
+  booking Booking  @relation(fields: [bookingId], references: [id])
+  refunds Refund[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookingId])
+}
+
+// -------------------------
+// REFUNDS
+// -------------------------
+
+model Refund {
+  id        String @id @default(cuid())
+  paymentId String
+
+  providerRefundId String? @unique
+  idempotencyKey   String  @unique
+
+  amount Decimal      @db.Decimal(10, 2)
+  status RefundStatus @default(PENDING)
+
+  reason      String?
+  processedAt DateTime?
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([paymentId])
+}
+
+// -------------------------
+// BUSINESS SETTINGS
+// -------------------------
+
+model AppSettings {
+  id String @id @default("default")
+
+  gstEnabled Boolean @default(false)
+  gstRate    Decimal @default(0) @db.Decimal(5, 2)
+
+  advancePercentage       Int @default(50)
+  cancellationWindowHours Int @default(48)
+
+  timezone String @default("Asia/Kolkata")
+
+  updatedAt DateTime @updatedAt
+}
+
+// -------------------------
+// CUSTOMER AUTHENTICATION
+// -------------------------
+
+model Customer {
+  id           String  @id @default(cuid())
+  name         String
+  email        String  @unique
+  phone        String  @unique
+  passwordHash String
+  isActive     Boolean @default(true)
+
+  bookings Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
+
+model Admin {
+  id           String @id @default(cuid())
+  email        String @unique
+  passwordHash String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
