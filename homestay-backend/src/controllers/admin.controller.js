@@ -1,4 +1,3 @@
-
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -26,8 +25,8 @@ const getCookieOptions = () => {
 
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production" || sameSite === "none",
-    sameSite,
+    secure: true,
+    sameSite: "none",
     path: "/",
   };
 };
@@ -117,10 +116,7 @@ export const adminLogin = async (req, res) => {
       return sendError(res, 401, "Invalid admin email or password");
     }
 
-    const validPassword = await bcrypt.compare(
-      password,
-      admin.passwordHash
-    );
+    const validPassword = await bcrypt.compare(password, admin.passwordHash);
 
     if (!validPassword) {
       return sendError(res, 401, "Invalid admin email or password");
@@ -136,7 +132,7 @@ export const adminLogin = async (req, res) => {
       {
         expiresIn: SESSION_DURATION,
         algorithm: "HS256",
-      }
+      },
     );
 
     setAdminCookie(res, token);
@@ -245,19 +241,15 @@ export const getAdminRooms = async (req, res) => {
 
     const data = rooms.map((room) => {
       const currentBookings = room.bookingRooms.filter(
-        (booking) =>
-          booking.checkIn <= today &&
-          booking.checkOut > today
+        (booking) => booking.checkIn <= today && booking.checkOut > today,
       );
 
       // Prefer confirmed bookings over payment holds.
       const current =
         currentBookings.find(
-          (booking) => booking.reservationStatus === "CONFIRMED"
+          (booking) => booking.reservationStatus === "CONFIRMED",
         ) ||
-        currentBookings.find(
-          (booking) => booking.reservationStatus === "HELD"
-        );
+        currentBookings.find((booking) => booking.reservationStatus === "HELD");
 
       let status = "AVAILABLE";
 
@@ -270,7 +262,7 @@ export const getAdminRooms = async (req, res) => {
       }
 
       const upcoming = room.bookingRooms.filter(
-        (booking) => booking.checkIn > today
+        (booking) => booking.checkIn > today,
       );
 
       return {
@@ -375,7 +367,7 @@ export const createRoom = async (req, res) => {
       return sendError(
         res,
         400,
-        "Valid room number and room type are required"
+        "Valid room number and room type are required",
       );
     }
 
@@ -423,11 +415,7 @@ export const createRoom = async (req, res) => {
     });
   } catch (error) {
     if (error.code === "P2002") {
-      return sendError(
-        res,
-        409,
-        "A room with this number already exists"
-      );
+      return sendError(res, 409, "A room with this number already exists");
     }
 
     if (error.code === "P2003") {
@@ -516,11 +504,7 @@ export const updateRoom = async (req, res) => {
     }
 
     if (error.code === "P2002") {
-      return sendError(
-        res,
-        409,
-        "A room with this number already exists"
-      );
+      return sendError(res, 409, "A room with this number already exists");
     }
 
     if (error.code === "P2003") {
@@ -584,7 +568,7 @@ export const deleteRoom = async (req, res) => {
       return sendError(
         res,
         409,
-        "This room has booking history and cannot be deleted. Set it to Out of Service instead."
+        "This room has booking history and cannot be deleted. Set it to Out of Service instead.",
       );
     }
 
@@ -601,7 +585,7 @@ export const deleteRoom = async (req, res) => {
       return sendError(
         res,
         409,
-        "This room has related records and cannot be deleted"
+        "This room has related records and cannot be deleted",
       );
     }
 

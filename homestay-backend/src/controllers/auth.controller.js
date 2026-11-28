@@ -1,4 +1,3 @@
-
 import prisma from "../config/prisma.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -25,8 +24,8 @@ const getCookieOptions = () => {
 
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production" || sameSite === "none",
-    sameSite,
+    secure: true,
+    sameSite: "none",
     path: "/",
   };
 };
@@ -49,12 +48,14 @@ const clearCustomerCookie = (res) => {
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
 
-  email: z.string()
+  email: z
+    .string()
     .trim()
     .email()
     .transform((value) => value.toLowerCase()),
 
-  phone: z.string()
+  phone: z
+    .string()
     .trim()
     .regex(/^[6-9]\d{9}$/, "Invalid Indian mobile number"),
 
@@ -84,7 +85,7 @@ const generateToken = (customerId) => {
     {
       expiresIn: SESSION_DURATION,
       algorithm: "HS256",
-    }
+    },
   );
 };
 
@@ -126,10 +127,7 @@ export const registerCustomer = async (req, res) => {
     // Check existing email or phone.
     const existingCustomer = await prisma.customer.findFirst({
       where: {
-        OR: [
-          { email },
-          { phone },
-        ],
+        OR: [{ email }, { phone }],
       },
     });
 
@@ -170,7 +168,6 @@ export const registerCustomer = async (req, res) => {
         expiresIn: SESSION_DURATION,
       },
     });
-
   } catch (error) {
     console.error("Registration error:", error);
 
@@ -209,9 +206,7 @@ export const loginCustomer = async (req, res) => {
 
     const normalizedIdentifier = identifier.toLowerCase();
 
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-      normalizedIdentifier
-    );
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentifier);
 
     const isPhone = /^[6-9]\d{9}$/.test(identifier);
 
@@ -224,9 +219,7 @@ export const loginCustomer = async (req, res) => {
 
     // Find customer using email OR phone.
     const customer = await prisma.customer.findFirst({
-      where: isEmail
-        ? { email: normalizedIdentifier }
-        : { phone: identifier },
+      where: isEmail ? { email: normalizedIdentifier } : { phone: identifier },
     });
 
     if (!customer || !customer.isActive) {
@@ -239,7 +232,7 @@ export const loginCustomer = async (req, res) => {
     // Verify password.
     const passwordMatches = await bcrypt.compare(
       password,
-      customer.passwordHash
+      customer.passwordHash,
     );
 
     if (!passwordMatches) {
@@ -267,7 +260,6 @@ export const loginCustomer = async (req, res) => {
         expiresIn: SESSION_DURATION,
       },
     });
-
   } catch (error) {
     console.error("Login error:", error);
 
@@ -313,7 +305,6 @@ export const getMe = async (req, res) => {
       success: true,
       customer,
     });
-
   } catch (error) {
     console.error("Get customer error:", error);
 
