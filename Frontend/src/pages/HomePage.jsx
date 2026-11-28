@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { roomsApi } from "../services/api";
+import { roomsApi, authApi } from "../services/api";
 import styles from "./styles/HomePage.module.css";
 
 const roomImages = {
@@ -78,10 +78,16 @@ function HomePage() {
       maximumFractionDigits: 0,
     }).format(Number(price));
 
-  const handleLogout = () => {
-    localStorage.removeItem("gsx_token");
-    localStorage.removeItem("gsx_customer");
-    window.location.reload();
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      localStorage.removeItem("gsx_token");
+      localStorage.removeItem("gsx_customer");
+      window.location.reload();
+    }
   };
 
   return (
@@ -96,9 +102,9 @@ function HomePage() {
           <a href="#about">Our place</a>
           {customer ? (
             <div className={styles.accountArea}>
-              <span className={styles.welcome}>
-                Hello, {customer.name?.split(" ")[0]}
-              </span>
+              <Link to="/my-bookings" className={styles.welcome}>
+                My Bookings
+              </Link>
 
               <button onClick={handleLogout} className={styles.loginButton}>
                 Logout
@@ -148,7 +154,7 @@ function HomePage() {
 
       <section className={styles.intro} id="about">
         <div className={styles.introText}>
-          <span className={styles.eyebrow}>WELCOME TO  PATNITOP HILLS</span>
+          <span className={styles.eyebrow}>WELCOME TO PATNITOP HILLS</span>
           <h2>
             The warmth of a home.
             <br />

@@ -30,6 +30,8 @@ export const API_ROUTES = {
 
   BOOKINGS: {
     BASE: "/bookings",
+    MY_BOOKINGS: "/bookings/my-bookings",
+    HISTORY: "/bookings/history",
   },
 
   PAYMENTS: {
@@ -71,14 +73,11 @@ export const apiRequest = async (
     ...headers,
   };
 
-  // Only set JSON content type when sending a JSON body.
-  // This also leaves room for future FormData uploads.
   if (body !== undefined && !(body instanceof FormData)) {
     requestHeaders["Content-Type"] = "application/json";
   }
 
   // Temporary backward compatibility.
-  // New cookie-authenticated requests do not need tokens.
   if (token) {
     requestHeaders.Authorization = `Bearer ${token}`;
   }
@@ -95,7 +94,6 @@ export const apiRequest = async (
     ...(signal && { signal }),
   });
 
-  // Handle JSON and empty responses safely.
   const contentType = response.headers.get("content-type") || "";
 
   const data = contentType.includes("application/json")
@@ -131,7 +129,6 @@ export const authApi = {
       body: credentials,
     }),
 
-  // Cookie is sent automatically.
   getMe: () => apiRequest(API_ROUTES.AUTH.ME),
 
   logout: () =>
@@ -164,11 +161,16 @@ export const availabilityApi = {
 ================================= */
 
 export const bookingApi = {
-  create: (bookingData) =>
+  create: (bookingData, token) =>
     apiRequest(API_ROUTES.BOOKINGS.BASE, {
       method: "POST",
       body: bookingData,
+      token,
     }),
+
+  getMyBookings: () => apiRequest(API_ROUTES.BOOKINGS.MY_BOOKINGS),
+
+  getBookingHistory: () => apiRequest(API_ROUTES.BOOKINGS.HISTORY),
 };
 
 /* =================================

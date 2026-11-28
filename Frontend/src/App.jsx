@@ -1,10 +1,4 @@
-
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import AuthPage from "./pages/AuthPage";
 import HomePage from "./pages/HomePage";
@@ -14,7 +8,8 @@ import RequireAuth from "./components/RequireAuth";
 import RequireAdmin from "./components/RequireAdmin";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
-
+import MyBookings from "./pages/MyBookings";
+import BookingHistory from "./pages/BookingHistory";
 function App() {
   return (
     <BrowserRouter>
@@ -30,11 +25,25 @@ function App() {
             </RequireAuth>
           }
         />
+        <Route
+          path="/my-bookings"
+          element={
+            <RequireAuth>
+              <MyBookings />
+            </RequireAuth>
+          }
+        />
 
         <Route
-          path="/terms-and-conditions"
-          element={<TermsAndConditions />}
+          path="/booking-history"
+          element={
+            <RequireAuth>
+              <BookingHistory />
+            </RequireAuth>
+          }
         />
+
+        <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
 
         {/* Admin panel */}
         <Route path="/admin/login" element={<AdminLogin />} />

@@ -525,3 +525,141 @@ export const createBooking = async (req, res) => {
     });
   }
 };
+
+const getIndiaTodayStart = () => {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  return new Date(`${today}T00:00:00.000Z`);
+};
+
+const bookingDetailsInclude = {
+  bookingRooms: {
+    include: {
+      room: {
+        include: {
+          roomType: true,
+        },
+      },
+    },
+    orderBy: {
+      checkIn: "asc",
+    },
+  },
+
+  addOns: true,
+
+  payments: {
+    include: {
+      refunds: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  },
+};
+
+// GET /api/bookings/my-bookings
+export const getMyBookings = async (req, res) => {
+  try {
+    if (!req.customerId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const today = getIndiaTodayStart();
+
+    const bookings = await prisma.$transaction(async (tx) => {
+      await releaseExpiredHolds(tx);
+
+      return tx.booking.findMany({
+        where: {
+          customerId: req.customerId,
+          status: {
+            in: ["PENDING_PAYMENT", "CONFIRMED"],
+          },
+          checkOut: {
+            gt: today,
+          },
+        },
+        include: bookingDetailsInclude,
+        orderBy: [
+          { checkIn: "asc" },
+          { createdAt: "desc" },
+        ],
+      });
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: bookings.length,
+      data: bookings,
+    });
+  } catch (error) {
+    console.error("Get my bookings error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch your bookings.",
+    });
+  }
+};
+
+// GET /api/bookings/history
+export const getBookingHistory = async (req, res) => {
+  try {
+    if (!req.customerId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const today = getIndiaTodayStart();
+
+    const bookings = await prisma.$transaction(async (tx) => {
+      await releaseExpiredHolds(tx);
+
+      return tx.booking.findMany({
+        where: {
+          customerId: req.customerId,
+          OR: [
+            {
+              status: {
+                in: ["CANCELLED", "EXPIRED", "NO_SHOW"],
+              },
+            },
+            {
+              checkOut: {
+                lte: today,
+              },
+            },
+          ],
+        },
+        include: bookingDetailsInclude,
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: bookings.length,
+      data: bookings,
+    });
+  } catch (error) {
+    console.error("Get booking history error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch booking history.",
+    });
+  }
+};
