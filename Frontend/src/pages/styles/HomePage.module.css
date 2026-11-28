@@ -1,8 +1,32 @@
-/* =========================================================
-   GSX HOMESTAYS — HOMEPAGE
-   Mobile-first responsive design system
-   Phone → Tablet → Windows/Desktop
-========================================================= */
+/* PATNITOP HILLS — complete responsive homepage stylesheet */
+
+:global(*),
+:global(*::before),
+:global(*::after) {
+  box-sizing: border-box;
+}
+:global(html) {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  scroll-behavior: smooth;
+}
+:global(body) {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background: #fcfaf5;
+}
+:global(#root) {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+}
 
 .page {
   --forest: #263d32;
@@ -18,32 +42,28 @@
   --line: #e9e4da;
   --shadow-soft: 0 8px 24px rgba(28, 48, 39, 0.06);
   --shadow-card: 0 16px 38px rgba(28, 48, 39, 0.1);
-
   width: 100%;
   min-height: 100vh;
+  margin: 0;
   overflow-x: clip;
   background: var(--paper);
   color: var(--ink);
   font-family: Inter, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-
 .page,
 .page *,
 .page *::before,
 .page *::after {
   box-sizing: border-box;
 }
-
 .page img {
   display: block;
   max-width: 100%;
 }
 
-/* =========================
-   HEADER — MOBILE FIRST
-========================= */
-
+/* Header */
 .header {
   position: sticky;
   top: 0;
@@ -51,122 +71,130 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 24px;
   width: 100%;
-  min-height: 62px;
-  padding: 0 17px;
-  background: rgba(252, 250, 245, 0.96);
+  min-height: 76px;
+  margin: 0;
+  padding: 0 clamp(22px, 7vw, 110px);
+  background: rgba(252, 250, 245, 0.97);
   border-bottom: 1px solid rgba(233, 228, 218, 0.9);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
-
 .logo,
 .footerLogo {
+  flex: 0 0 auto;
   color: var(--forest);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 27px;
+  font-size: 30px;
   font-weight: 700;
   letter-spacing: -1.8px;
+  line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
 }
-
 .logo span,
 .footerLogo span {
   color: var(--terracotta);
 }
-
 .navRight {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: clamp(16px, 2.4vw, 34px);
   min-width: 0;
 }
-
 .navRight > a:not(.loginButton) {
   display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
   color: #55594f;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
-
 .navRight > a:not(.loginButton):hover {
   color: var(--terracotta);
 }
-
-.loginButton {
+.accountArea {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 44px;
+}
+/* More specific selector fixes the nested My Bookings link at every breakpoint. */
+.accountArea .welcome {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
-  padding: 0 13px;
+  min-height: 42px;
+  padding: 0;
+  color: var(--forest);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.accountArea .welcome:hover {
+  color: var(--terracotta);
+}
+.accountArea .welcome:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 4px;
+}
+.loginButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 19px;
   border: 1px solid var(--forest);
   border-radius: 4px;
   background: var(--forest);
   color: #fff;
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
     transform 0.2s ease;
 }
-
 .loginButton:hover {
+  transform: translateY(-1px);
   border-color: var(--terracotta);
   background: var(--terracotta);
 }
 
-.accountArea {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.welcome {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  color: var(--forest);
-  font-size: 11px;
-  font-weight: 750;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 0.2s ease;
-}
-
-.welcome:hover {
-  color: var(--terracotta);
-}
-
-.welcome:focus-visible {
-  outline: 2px solid var(--terracotta);
-  outline-offset: 4px;
-}
-
-/* =========================
-   HERO — MOBILE FIRST
-========================= */
-
+/* Hero */
 .hero {
   position: relative;
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: min(690px, calc(100svh - 62px));
-  padding: 76px 7% 84px;
+  width: 100%;
+  min-height: min(690px, calc(100svh - 76px));
+  padding: 88px 9% 96px;
   overflow: hidden;
   background-color: #465449;
   background-size: cover;
-  background-position: 58% center;
+  background-position: center;
   color: #fff;
 }
-
 .heroOverlay {
   position: absolute;
   z-index: -1;
@@ -174,148 +202,132 @@
   background:
     linear-gradient(
       180deg,
-      rgba(18, 34, 26, 0.36) 0%,
-      rgba(18, 34, 26, 0.52) 38%,
-      rgba(18, 34, 26, 0.82) 100%
+      rgba(18, 34, 26, 0.28),
+      rgba(18, 34, 26, 0.48) 42%,
+      rgba(18, 34, 26, 0.78)
     ),
     linear-gradient(
       90deg,
-      rgba(20, 37, 29, 0.62) 0%,
-      rgba(24, 39, 31, 0.12) 100%
+      rgba(20, 37, 29, 0.78),
+      rgba(24, 39, 31, 0.48) 48%,
+      rgba(24, 39, 31, 0.08)
     );
 }
-
 .heroContent {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 650px;
+  max-width: 700px;
 }
-
 .eyebrow {
   display: inline-block;
   color: var(--terracotta);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
   line-height: 1.6;
   text-transform: uppercase;
 }
-
 .hero .eyebrow {
   color: #e8c9a5;
 }
-
 .hero h1 {
-  margin: 20px 0 16px;
+  margin: 23px 0 19px;
   color: #fff;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(48px, 13vw, 66px);
+  font-size: clamp(54px, 7vw, 88px);
   font-weight: 400;
-  line-height: 0.99;
-  letter-spacing: -1.8px;
+  line-height: 0.98;
+  letter-spacing: -2.7px;
 }
-
 .hero p {
-  max-width: 440px;
+  max-width: 470px;
   margin: 0;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 13px;
-  line-height: 1.85;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  line-height: 1.9;
 }
-
 .exploreButton {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  min-height: 49px;
-  margin-top: 23px;
-  padding: 0 17px;
+  gap: 27px;
+  min-height: 51px;
+  margin-top: 27px;
+  padding: 0 21px;
   border: 1px solid var(--terracotta);
   border-radius: 3px;
   background: var(--terracotta);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
   text-decoration: none;
   transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
+    background-color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
 }
-
 .exploreButton:hover {
   transform: translateY(-2px);
   border-color: var(--terracotta-dark);
   background: var(--terracotta-dark);
 }
-
 .heroNote {
-  max-width: 290px;
-  margin-top: 27px;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 10px;
-  line-height: 1.8;
+  max-width: 330px;
+  margin-top: 34px;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 11px;
+  line-height: 1.85;
   letter-spacing: 0.45px;
 }
-
 .heroNote span {
   margin-right: 7px;
   color: #e8c9a5;
 }
-
 .heroCaption {
   position: absolute;
   right: 7%;
-  bottom: 19px;
-  color: rgba(255, 255, 255, 0.82);
+  bottom: 30px;
+  color: rgba(255, 255, 255, 0.84);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 11px;
+  font-size: 13px;
   font-style: italic;
 }
 
-/* =========================
-   INTRO — MOBILE FIRST
-========================= */
-
+/* Intro / About */
 .intro {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 27px;
-  padding: 68px 7%;
+  align-items: center;
+  gap: 34px;
+  padding: 78px 7%;
   background: var(--paper);
 }
-
 .introText {
-  max-width: 590px;
+  max-width: 620px;
 }
-
 .intro h2 {
-  margin: 16px 0 17px;
+  margin: 18px 0;
   color: var(--forest);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(34px, 9vw, 43px);
+  font-size: clamp(36px, 4.4vw, 53px);
   font-weight: 400;
-  line-height: 1.13;
-  letter-spacing: -1.2px;
+  line-height: 1.12;
+  letter-spacing: -1.4px;
 }
-
 .intro p {
-  margin: 11px 0;
+  margin: 12px 0;
   color: var(--muted);
-  font-size: 12px;
-  line-height: 1.9;
+  font-size: 13px;
+  line-height: 1.95;
 }
-
 .aboutImage {
   position: relative;
-  height: clamp(230px, 68vw, 330px);
+  height: clamp(240px, 42vw, 400px);
   overflow: hidden;
   background: var(--stone);
   box-shadow: var(--shadow-soft);
 }
-
 .aboutImage img {
   width: 100%;
   height: 100%;
@@ -323,96 +335,86 @@
   object-position: center;
   transition: transform 0.5s ease;
 }
-
 .aboutImage:hover img {
   transform: scale(1.025);
 }
-
 .aboutImage span {
   position: absolute;
-  bottom: 13px;
-  left: 13px;
-  padding: 8px 10px;
-  background: rgba(28, 48, 39, 0.88);
+  bottom: 15px;
+  left: 15px;
+  padding: 9px 12px;
+  background: rgba(28, 48, 39, 0.9);
   color: #fff;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   letter-spacing: 1.4px;
 }
 
-/* =========================
-   ROOMS — MOBILE FIRST
-========================= */
-
+/* Rooms */
 .roomsSection {
-  padding: 66px 5%;
+  padding: 75px 5%;
   background: var(--cream);
 }
-
 .sectionHeading {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 27px;
+  gap: 14px;
+  max-width: 1320px;
+  margin: 0 auto 32px;
 }
-
 .sectionHeading h2 {
-  max-width: 600px;
-  margin: 12px 0 9px;
+  max-width: 650px;
+  margin: 13px 0 10px;
   color: var(--forest);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(32px, 8.5vw, 42px);
+  font-size: clamp(34px, 4vw, 50px);
   font-weight: 400;
   line-height: 1.12;
-  letter-spacing: -1.1px;
+  letter-spacing: -1.2px;
 }
-
 .sectionHeading p {
-  max-width: 500px;
+  max-width: 540px;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
-  line-height: 1.75;
+  font-size: 13px;
+  line-height: 1.8;
 }
-
 .sectionSideNote {
-  padding-bottom: 2px;
+  padding-bottom: 3px;
   color: #8b887c;
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 1.5px;
   white-space: nowrap;
 }
-
 .roomGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: 21px;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
 }
-
 .roomCard {
   min-width: 0;
   overflow: hidden;
-  background: var(--paper);
   border: 1px solid #e6e0d5;
+  background: var(--paper);
   box-shadow: 0 5px 18px rgba(38, 61, 50, 0.045);
   transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease;
+    transform 0.25s,
+    box-shadow 0.25s;
 }
-
 .roomCard:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-card);
 }
-
 .roomImagePlaceholder {
   position: relative;
-  height: clamp(205px, 58vw, 270px);
+  height: clamp(210px, 56vw, 290px);
   overflow: hidden;
   background: var(--stone);
 }
-
 .roomImagePlaceholder img {
   width: 100%;
   height: 100%;
@@ -420,143 +422,125 @@
   object-position: center;
   transition: transform 0.55s ease;
 }
-
 .roomCard:hover .roomImagePlaceholder img {
   transform: scale(1.04);
 }
-
 .imageLabel {
   position: absolute;
-  bottom: 12px;
-  left: 12px;
-  padding: 7px 9px;
-  background: rgba(28, 48, 39, 0.87);
+  bottom: 13px;
+  left: 13px;
+  padding: 8px 10px;
+  background: rgba(28, 48, 39, 0.89);
   color: #fff;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   letter-spacing: 1.35px;
 }
-
 .roomDetails {
-  padding: 17px;
+  padding: 19px;
 }
-
 .roomTitle {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
-
 .roomDetails h3 {
   min-width: 0;
   margin: 0;
   color: var(--forest);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(20px, 5vw, 23px);
+  font-size: clamp(21px, 2vw, 25px);
   font-weight: 400;
   line-height: 1.2;
 }
-
 .capacity {
   flex: 0 0 auto;
-  padding: 6px 7px;
+  padding: 7px 8px;
   background: #eeece3;
   color: #6e7165;
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.35;
   white-space: nowrap;
 }
-
 .description {
   min-height: 0;
-  margin: 11px 0 13px;
+  margin: 13px 0 15px;
   color: var(--muted);
-  font-size: 11px;
-  line-height: 1.75;
+  font-size: 12px;
+  line-height: 1.8;
 }
-
 .roomInfo {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: 12px 0;
-  margin-top: 8px;
+  gap: 9px 15px;
+  padding: 13px 0;
+  margin-top: 9px;
   border-top: 1px solid #eae6dc;
   color: #89887d;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.5;
 }
-
 .roomInfo strong {
   color: var(--forest);
 }
-
 .cardFooter {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-top: 13px;
+  gap: 12px;
+  padding-top: 15px;
   border-top: 1px solid #eae6dc;
 }
-
 .price {
   color: var(--forest);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.4px;
 }
-
 .perNight {
   color: #89887d;
-  font-size: 9px;
+  font-size: 10px;
 }
-
 .bookButton {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 42px;
+  padding: 0 15px;
   background: var(--forest);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   text-decoration: none;
   transition:
-    background-color 0.2s ease,
-    transform 0.2s ease;
+    background-color 0.2s,
+    transform 0.2s;
 }
-
 .bookButton:hover {
   transform: translateY(-1px);
   background: var(--terracotta);
 }
-
-/* Loading and errors */
 .message {
-  padding: 42px 14px;
+  padding: 45px 16px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
   text-align: center;
 }
-
 .error {
-  padding: 22px 16px;
+  padding: 24px 18px;
   background: #f8e9e3;
   color: #9b3e2c;
   font-size: 12px;
   line-height: 1.7;
   text-align: center;
 }
-
 .error button {
-  min-height: 40px;
-  padding: 0 17px;
+  min-height: 41px;
+  padding: 0 18px;
   border: 0;
   background: var(--forest);
   color: #fff;
@@ -565,16 +549,13 @@
   cursor: pointer;
 }
 
-/* =========================
-   BOTTOM BANNER
-========================= */
-
+/* Bottom banner */
 .bottomBanner {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
-  padding: 58px 7%;
+  gap: 22px;
+  padding: 65px 7%;
   background:
     radial-gradient(
       circle at 90% 15%,
@@ -584,542 +565,500 @@
     var(--forest);
   color: #fff;
 }
-
 .bottomBanner .eyebrow {
   color: #dfbd94;
 }
-
 .bottomBanner h2 {
-  max-width: 650px;
-  margin: 14px 0 10px;
+  max-width: 700px;
+  margin: 15px 0 11px;
   color: #fff;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(32px, 8vw, 41px);
+  font-size: clamp(34px, 4vw, 51px);
   font-weight: 400;
   line-height: 1.12;
-  letter-spacing: -0.9px;
+  letter-spacing: -1px;
 }
-
 .bottomBanner p {
-  max-width: 500px;
+  max-width: 540px;
   margin: 0;
   color: #d2d9d0;
-  font-size: 12px;
-  line-height: 1.8;
+  font-size: 13px;
+  line-height: 1.85;
 }
-
 .bottomBanner .exploreButton {
   flex-shrink: 0;
   margin-top: 2px;
 }
 
-/* =========================
-   FOOTER
-========================= */
-
+/* Footer */
 .footer {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 22px;
-  padding: 30px 7%;
+  gap: 23px;
+  padding: 34px 7%;
   background: #192820;
   color: #fff;
 }
-
 .footerLogo {
   display: inline-block;
   color: #fff;
-  font-size: 26px;
+  font-size: 27px;
 }
-
 .footer p {
-  max-width: 300px;
-  margin: 8px 0 0;
+  max-width: 320px;
+  margin: 9px 0 0;
   color: #b7c0b7;
-  font-size: 10px;
-  line-height: 1.7;
+  font-size: 11px;
+  line-height: 1.75;
 }
-
 .footerRight {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 13px 19px;
+  gap: 14px 22px;
 }
-
 .footerRight span,
 .footerRight a {
   color: #b7c0b7;
-  font-size: 10px;
+  font-size: 11px;
   text-decoration: none;
 }
-
 .footerRight a:hover {
   color: #fff;
 }
 
-/* =========================
-   SMALL PHONES
-========================= */
-
+/* Small phones */
 @media (max-width: 380px) {
   .header {
-    min-height: 58px;
-    padding: 0 12px;
+    min-height: 60px;
+    gap: 9px;
+    padding: 0 11px;
   }
-
   .logo {
-    font-size: 24px;
+    font-size: 23px;
+    letter-spacing: -1.4px;
   }
-
   .navRight {
-    gap: 7px;
+    gap: 8px;
   }
-
+  .accountArea {
+    gap: 8px;
+    min-height: 38px;
+  }
+  .accountArea .welcome {
+    min-height: 38px;
+    font-size: 10px;
+  }
   .loginButton {
-    min-height: 35px;
+    min-height: 36px;
     padding: 0 10px;
     font-size: 10px;
   }
-
   .hero {
     min-height: 570px;
-    padding: 64px 6% 75px;
+    padding: 66px 6% 76px;
+    background-position: 58% center;
   }
-
   .hero h1 {
-    font-size: 47px;
+    font-size: clamp(43px, 13vw, 50px);
+    letter-spacing: -1.6px;
   }
-
+  .hero p {
+    font-size: 12px;
+  }
   .intro {
-    padding: 58px 6%;
+    padding: 59px 6%;
   }
-
   .roomsSection {
-    padding: 58px 4%;
+    padding: 60px 4%;
   }
-
   .roomDetails {
     padding: 14px;
   }
-
   .roomDetails h3 {
     font-size: 19px;
   }
-
   .capacity {
     padding: 5px 6px;
-    font-size: 7px;
+    font-size: 8px;
   }
-
   .bookButton {
     min-height: 38px;
     padding: 0 10px;
     font-size: 9px;
   }
-
   .price {
     font-size: 16px;
   }
-  .accountArea {
-    gap: 7px;
+  .bottomBanner {
+    padding: 55px 6%;
   }
-
-  .welcome {
-    font-size: 10px;
-  }
-
-  .accountArea .loginButton {
-    padding: 0 9px;
-    font-size: 9px;
+  .footer {
+    padding: 29px 6%;
   }
 }
 
-/* =========================
-   LARGE PHONES
-========================= */
-
-@media (min-width: 430px) and (max-width: 700px) {
+/* Phones / large phones */
+@media (min-width: 381px) and (max-width: 700px) {
   .header {
     min-height: 66px;
-    padding-right: 5%;
-    padding-left: 5%;
+    gap: 12px;
+    padding: 0 5%;
   }
-
+  .logo {
+    font-size: 26px;
+  }
   .navRight {
-    gap: 14px;
+    gap: clamp(9px, 2.5vw, 16px);
   }
-
   .navRight > a:not(.loginButton):first-child {
     display: inline-flex;
+    min-height: 38px;
+    font-size: 11px;
   }
-
+  .accountArea {
+    gap: 9px;
+  }
+  .accountArea .welcome {
+    min-height: 38px;
+    font-size: 11px;
+  }
+  .loginButton {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 10px;
+  }
   .hero {
-    min-height: 650px;
+    min-height: 620px;
+    padding: 75px 7% 85px;
+    background-position: 58% center;
   }
-
+  .heroOverlay {
+    background:
+      linear-gradient(180deg, rgba(18, 34, 26, 0.38), rgba(18, 34, 26, 0.78)),
+      linear-gradient(90deg, rgba(20, 37, 29, 0.75), rgba(24, 39, 31, 0.18));
+  }
+  .hero h1 {
+    font-size: clamp(49px, 11vw, 67px);
+    letter-spacing: -1.8px;
+  }
+  .hero p {
+    font-size: 13px;
+  }
+  .intro {
+    padding: 72px 7%;
+  }
+  .aboutImage {
+    height: 300px;
+  }
+  .roomsSection {
+    padding: 72px 5%;
+  }
   .roomGrid {
     gap: 21px;
   }
-
   .roomDetails {
-    padding: 19px;
+    padding: 18px;
   }
-
   .roomImagePlaceholder {
     height: 245px;
   }
 }
 
-/* =========================
-   TABLET
-========================= */
-
+/* Tablet */
 @media (min-width: 701px) {
   .header {
     min-height: 72px;
-    padding: 0 5%;
+    padding-right: 5%;
+    padding-left: 5%;
   }
-
   .logo {
     font-size: 29px;
   }
-
   .navRight {
-    gap: 22px;
+    gap: 21px;
   }
-
   .navRight > a:not(.loginButton) {
     display: inline-flex;
+    min-height: 42px;
     font-size: 12px;
   }
-
-  .welcome {
-    display: inline;
+  .accountArea {
+    gap: 13px;
   }
-
+  .accountArea .welcome {
+    min-height: 42px;
+    font-size: 12px;
+  }
   .loginButton {
     min-height: 41px;
     padding: 0 17px;
     font-size: 11px;
   }
-
   .hero {
-    min-height: 610px;
+    min-height: 620px;
     padding: 90px 8%;
     background-position: center;
   }
-
   .heroOverlay {
     background: linear-gradient(
       90deg,
-      rgba(20, 37, 29, 0.86) 0%,
+      rgba(20, 37, 29, 0.86),
       rgba(24, 39, 31, 0.55) 52%,
-      rgba(24, 39, 31, 0.08) 100%
+      rgba(24, 39, 31, 0.08)
     );
   }
-
   .hero h1 {
-    font-size: clamp(60px, 8vw, 78px);
+    font-size: clamp(60px, 8vw, 80px);
   }
-
   .hero p {
     font-size: 14px;
   }
-
   .intro {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-    align-items: center;
-    gap: 38px;
+    gap: 42px;
     padding: 90px 7%;
   }
-
   .intro h2 {
-    font-size: clamp(36px, 4.5vw, 49px);
+    font-size: clamp(37px, 4.5vw, 51px);
   }
-
   .intro p {
     font-size: 13px;
   }
-
   .aboutImage {
     height: 340px;
   }
-
   .roomsSection {
-    padding: 85px 6%;
+    padding: 88px 6%;
   }
-
   .sectionHeading {
     flex-direction: row;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 34px;
+    gap: 25px;
+    margin-bottom: 36px;
   }
-
   .sectionHeading h2 {
-    font-size: clamp(36px, 4vw, 46px);
+    font-size: clamp(37px, 4vw, 48px);
   }
-
   .sectionHeading p {
     font-size: 13px;
   }
-
   .roomGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px;
+    gap: 23px;
   }
-
   .roomImagePlaceholder {
-    height: 220px;
+    height: 225px;
   }
-
   .roomDetails {
     padding: 19px;
   }
-
   .roomDetails h3 {
     font-size: 21px;
   }
-
   .description {
-    min-height: 42px;
+    min-height: 43px;
     font-size: 11px;
   }
-
   .bottomBanner {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 28px;
-    padding: 72px 7%;
+    gap: 30px;
+    padding: 74px 7%;
   }
-
   .bottomBanner h2 {
-    font-size: clamp(34px, 4vw, 46px);
+    font-size: clamp(36px, 4vw, 48px);
   }
-
   .footer {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 25px;
-    padding: 35px 6%;
+    gap: 28px;
+    padding: 36px 6%;
   }
 }
 
-/* =========================
-   DESKTOP / WINDOWS
-========================= */
-
+/* Desktop / Windows */
 @media (min-width: 1050px) {
   .header {
     min-height: 78px;
     padding-right: 7%;
     padding-left: 7%;
   }
-
   .navRight {
-    gap: 34px;
+    gap: 32px;
   }
-
   .navRight > a:not(.loginButton) {
     font-size: 13px;
   }
-
+  .accountArea {
+    gap: 15px;
+  }
+  .accountArea .welcome {
+    font-size: 13px;
+  }
+  .loginButton {
+    min-height: 42px;
+    padding: 0 19px;
+    font-size: 12px;
+  }
   .hero {
     min-height: 680px;
     padding: 100px 9%;
   }
-
   .heroOverlay {
     background: linear-gradient(
       90deg,
-      rgba(20, 37, 29, 0.84) 0%,
+      rgba(20, 37, 29, 0.84),
       rgba(24, 39, 31, 0.56) 48%,
-      rgba(24, 39, 31, 0.08) 100%
+      rgba(24, 39, 31, 0.08)
     );
   }
-
   .hero h1 {
     margin: 26px 0 20px;
-    font-size: clamp(68px, 7vw, 88px);
-    letter-spacing: -2.5px;
+    font-size: clamp(68px, 7vw, 90px);
+    letter-spacing: -2.7px;
   }
-
   .hero p {
     font-size: 15px;
   }
-
   .exploreButton {
-    min-height: 52px;
-    margin-top: 25px;
+    min-height: 53px;
+    margin-top: 27px;
     padding: 0 23px;
-    gap: 28px;
+    gap: 30px;
     font-size: 12px;
   }
-
   .heroNote {
     max-width: none;
     margin-top: 42px;
     font-size: 11px;
     letter-spacing: 0.8px;
   }
-
   .heroCaption {
     right: 7%;
     bottom: 35px;
     font-size: 13px;
   }
-
   .intro {
     gap: 70px;
     padding: 112px 9%;
   }
-
   .intro h2 {
     margin: 23px 0 22px;
-    font-size: clamp(43px, 4vw, 53px);
+    font-size: clamp(43px, 4vw, 55px);
   }
-
   .intro p {
     font-size: 14px;
   }
-
   .aboutImage {
-    height: 400px;
+    height: 410px;
   }
-
   .roomsSection {
-    padding: 100px 7%;
+    padding: 102px 7%;
   }
-
   .sectionHeading {
-    margin-bottom: 43px;
+    margin-bottom: 44px;
   }
-
   .sectionHeading h2 {
     margin: 16px 0 10px;
-    font-size: clamp(40px, 4vw, 50px);
+    font-size: clamp(41px, 4vw, 52px);
   }
-
   .roomGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 25px;
+    gap: 26px;
   }
-
   .roomImagePlaceholder {
-    height: 245px;
+    height: 250px;
   }
-
   .roomDetails {
     padding: 23px;
   }
-
   .roomDetails h3 {
     font-size: 23px;
   }
-
   .capacity {
     padding: 6px 8px;
     font-size: 9px;
   }
-
   .description {
-    min-height: 42px;
+    min-height: 43px;
     margin: 14px 0;
     font-size: 12px;
   }
-
   .roomInfo {
     gap: 15px;
     padding: 15px 0;
     margin-top: 10px;
     font-size: 10px;
   }
-
   .cardFooter {
     padding-top: 17px;
   }
-
   .price {
-    font-size: 19px;
+    font-size: 20px;
   }
-
   .perNight {
     font-size: 10px;
   }
-
   .bookButton {
-    min-height: 42px;
-    padding: 0 14px;
+    min-height: 43px;
+    padding: 0 15px;
     font-size: 11px;
   }
-
   .bottomBanner {
-    padding: 80px 9%;
+    padding: 82px 9%;
   }
-
   .bottomBanner h2 {
-    font-size: clamp(40px, 4vw, 50px);
+    font-size: clamp(41px, 4vw, 52px);
   }
-
   .bottomBanner p {
     font-size: 13px;
   }
-
   .footer {
-    padding: 37px 7%;
+    padding: 39px 7%;
   }
 }
 
-/* =========================
-   WIDE WINDOWS DISPLAYS
-========================= */
-
+/* Wide displays */
 @media (min-width: 1500px) {
   .header {
     padding-right: max(7%, calc((100% - 1320px) / 2));
     padding-left: max(7%, calc((100% - 1320px) / 2));
   }
-
   .hero {
     min-height: 740px;
   }
-
   .intro,
   .bottomBanner {
     padding-right: max(9%, calc((100% - 1260px) / 2));
     padding-left: max(9%, calc((100% - 1260px) / 2));
   }
-
   .roomsSection {
     padding-right: max(7%, calc((100% - 1320px) / 2));
     padding-left: max(7%, calc((100% - 1320px) / 2));
   }
-
   .roomGrid {
     gap: 30px;
   }
-
   .roomImagePlaceholder {
-    height: 270px;
+    height: 275px;
   }
 }
 
-/* =========================
-   ACCESSIBILITY
-========================= */
-
+/* Accessibility */
 .page a:focus-visible,
 .page button:focus-visible {
-  outline: 3px solid rgba(182, 111, 80, 0.48);
+  outline: 3px solid rgba(182, 111, 80, 0.55);
   outline-offset: 3px;
 }
-
 @media (prefers-reduced-motion: reduce) {
+  :global(html) {
+    scroll-behavior: auto;
+  }
   .page *,
   .page *::before,
   .page *::after {
