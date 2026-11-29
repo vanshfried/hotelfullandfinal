@@ -291,7 +291,7 @@ function BookingListPage({ type }) {
     <main className={styles.page}>
       <header className={styles.header}>
         <Link to="/" className={styles.logo}>
-          GSX<span>.</span>
+          Patnitop Hill<span>.</span>
         </Link>
 
         <nav className={styles.nav}>
@@ -413,7 +413,7 @@ function BookingListPage({ type }) {
 
       <footer className={styles.footer}>
         <Link to="/" className={styles.footerLogo}>
-          GSX<span>.</span>
+          Patnitop Hill<span>.</span>
         </Link>
         <p>A little closer to the mountains.</p>
       </footer>
