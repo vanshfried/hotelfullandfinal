@@ -258,7 +258,7 @@ function HomePage() {
                       to={`/booking?roomTypeId=${room.id}`}
                       className={styles.bookButton}
                     >
-                      View room <span>↗</span>
+                      Reserve room <span>↗</span>
                     </Link>
                   </div>
                 </div>
