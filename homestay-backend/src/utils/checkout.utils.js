@@ -1,4 +1,3 @@
-
 import prisma from "../config/prisma.js";
 
 const TIME_ZONE = "Asia/Kolkata";
@@ -18,15 +17,14 @@ const getIndiaDateTime = () => {
   return Object.fromEntries(
     parts
       .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, part.value])
+      .map((part) => [part.type, part.value]),
   );
 };
 
 export const processAutomaticCheckouts = async () => {
   const indiaTime = getIndiaDateTime();
 
-  const currentMinutes =
-    Number(indiaTime.hour) * 60 + Number(indiaTime.minute);
+  const currentMinutes = Number(indiaTime.hour) * 60 + Number(indiaTime.minute);
 
   // Automatic checkout starts at 12:00 PM Indian time.
   if (currentMinutes < CHECKOUT_HOUR * 60) {
@@ -35,64 +33,68 @@ export const processAutomaticCheckouts = async () => {
 
   // PostgreSQL DATE fields are represented here as UTC midnight.
   const today = new Date(
-    `${indiaTime.year}-${indiaTime.month}-${indiaTime.day}T00:00:00.000Z`
+    `${indiaTime.year}-${indiaTime.month}-${indiaTime.day}T00:00:00.000Z`,
   );
 
-  return prisma.$transaction(async (tx) => {
-    const dueBookings = await tx.booking.findMany({
-      where: {
-        status: "CHECKED_IN",
-        checkOut: {
-          lte: today,
-        },
-      },
-      select: {
-        id: true,
-        bookingCode: true,
-      },
-    });
-
-    let processedCount = 0;
-
-    for (const booking of dueBookings) {
-      // Only one scheduler execution can successfully process a booking.
-      const updated = await tx.booking.updateMany({
+  return prisma.$transaction(
+    async (tx) => {
+      const dueBookings = await tx.booking.findMany({
         where: {
-          id: booking.id,
           status: "CHECKED_IN",
-        },
-        data: {
-          status: "CHECKED_OUT",
-          checkedOutAt: new Date(),
-        },
-      });
-
-      if (updated.count !== 1) {
-        continue;
-      }
-
-      // Release every room assigned to this booking.
-      await tx.bookingRoom.updateMany({
-        where: {
-          bookingId: booking.id,
-          reservationStatus: {
-            in: ["HELD", "CONFIRMED"],
+          checkOut: {
+            lte: today,
           },
         },
-        data: {
-          reservationStatus: "RELEASED",
+        select: {
+          id: true,
+          bookingCode: true,
         },
       });
 
-      processedCount++;
+      let processedCount = 0;
 
-      console.log(
-        `Automatic checkout completed: ${booking.bookingCode}`
-      );
-    }
+      for (const booking of dueBookings) {
+        // Only one scheduler execution can successfully process a booking.
+        const updated = await tx.booking.updateMany({
+          where: {
+            id: booking.id,
+            status: "CHECKED_IN",
+          },
+          data: {
+            status: "CHECKED_OUT",
+            checkedOutAt: new Date(),
+          },
+        });
 
-    return processedCount;
-  });
+        if (updated.count !== 1) {
+          continue;
+        }
+
+        // Release every room assigned to this booking.
+        await tx.bookingRoom.updateMany({
+          where: {
+            bookingId: booking.id,
+            reservationStatus: {
+              in: ["HELD", "CONFIRMED"],
+            },
+          },
+          data: {
+            reservationStatus: "RELEASED",
+          },
+        });
+
+        processedCount++;
+
+        console.log(`Automatic checkout completed: ${booking.bookingCode}`);
+      }
+
+      return processedCount;
+    },
+    {
+      maxWait: 10000,
+      timeout: 30000,
+    },
+  );
 };
 
 let checkoutInterval = null;
@@ -114,9 +116,7 @@ export const startAutomaticCheckoutScheduler = () => {
       const count = await processAutomaticCheckouts();
 
       if (count > 0) {
-        console.log(
-          `Automatic checkout completed for ${count} booking(s).`
-        );
+        console.log(`Automatic checkout completed for ${count} booking(s).`);
       }
     } catch (error) {
       console.error("Automatic checkout scheduler error:", error);
@@ -125,9 +125,7 @@ export const startAutomaticCheckoutScheduler = () => {
     }
   };
 
-  console.log(
-    "Automatic checkout scheduler started (12:00 PM Asia/Kolkata)."
-  );
+  console.log("Automatic checkout scheduler started (12:00 PM Asia/Kolkata).");
 
   // Run once on startup to catch up if the server was offline at noon.
   void runCheckout();
