@@ -13,6 +13,8 @@ datasource db {
 enum BookingStatus {
   PENDING_PAYMENT
   CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
   CANCELLED
   EXPIRED
   NO_SHOW
@@ -145,6 +147,9 @@ model Booking {
   // Temporary room hold expiry.
   expiresAt   DateTime?
   confirmedAt DateTime?
+  // Admin-managed stay lifecycle
+  checkedInAt  DateTime?
+  checkedOutAt DateTime?
 
   // Cancellation policy snapshot.
   cancellationDeadline DateTime

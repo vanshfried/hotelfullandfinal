@@ -2,6 +2,7 @@
 import express from "express";
 import adminMiddleware from "../middleware/admin.middleware.js";
 
+
 import {
   adminLogin,
   adminLogout,
@@ -11,7 +12,12 @@ import {
   createRoom,
   updateRoom,
   deleteRoom,
+  getAdminBookings,
+  getAdminBookingById,
+  adminCheckInBooking,
+  adminEndReservation,
 } from "../controllers/admin.controller.js";
+
 
 const router = express.Router();
 
@@ -30,5 +36,11 @@ router.get("/room-types", getAdminRoomTypes);
 router.post("/rooms", createRoom);
 router.patch("/rooms/:id", updateRoom);
 router.delete("/rooms/:id", deleteRoom);
+
+// Booking management
+router.get("/bookings", getAdminBookings);
+router.get("/bookings/:id", getAdminBookingById);
+router.patch("/bookings/:id/check-in", adminCheckInBooking);
+router.patch("/bookings/:id/end-reservation", adminEndReservation);
 
 export default router;

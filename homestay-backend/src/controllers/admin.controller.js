@@ -183,6 +183,271 @@ export const adminLogout = async (req, res) => {
 };
 
 // =====================================================
+// ADMIN BOOKING MANAGEMENT
+// =====================================================
+
+const adminBookingInclude = {
+  bookingRooms: {
+    include: {
+      room: {
+        select: {
+          id: true,
+          roomNumber: true,
+          roomType: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      },
+    },
+  },
+  payments: {
+    select: {
+      id: true,
+      purpose: true,
+      method: true,
+      amount: true,
+      status: true,
+      capturedAt: true,
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+  },
+  addOns: {
+    select: {
+      name: true,
+      quantity: true,
+      totalPrice: true,
+    },
+  },
+};
+
+// GET /api/admin/bookings
+// Shows confirmed and checked-in bookings.
+export const getAdminBookings = async (req, res) => {
+  try {
+    const bookings = await prisma.booking.findMany({
+      where: {
+        status: {
+          in: ["CONFIRMED", "CHECKED_IN"],
+        },
+      },
+      include: adminBookingInclude,
+      orderBy: [{ checkIn: "asc" }, { createdAt: "desc" }],
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: bookings.length,
+      data: bookings,
+    });
+  } catch (error) {
+    console.error("Admin get bookings error:", error);
+    return sendError(res, 500, "Failed to load bookings");
+  }
+};
+
+// GET /api/admin/bookings/:id
+// Shows complete details of one booking.
+export const getAdminBookingById = async (req, res) => {
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: {
+        id: req.params.id,
+      },
+      include: adminBookingInclude,
+    });
+
+    if (!booking) {
+      return sendError(res, 404, "Booking not found");
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: booking,
+    });
+  } catch (error) {
+    console.error("Admin get booking details error:", error);
+    return sendError(res, 500, "Failed to load booking details");
+  }
+};
+
+// PATCH /api/admin/bookings/:id/check-in
+export const adminCheckInBooking = async (req, res) => {
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: {
+          id: req.params.id,
+        },
+        include: {
+          bookingRooms: {
+            select: {
+              reservationStatus: true,
+            },
+          },
+        },
+      });
+
+      if (!booking) {
+        return { error: "NOT_FOUND" };
+      }
+
+      if (booking.status !== "CONFIRMED") {
+        return { error: "INVALID_STATUS" };
+      }
+
+      if (
+        booking.bookingRooms.length === 0 ||
+        booking.bookingRooms.some(
+          (room) => room.reservationStatus !== "CONFIRMED",
+        )
+      ) {
+        return { error: "ROOMS_NOT_RESERVED" };
+      }
+
+      // Guard against duplicate or concurrent check-in actions.
+      const updated = await tx.booking.updateMany({
+        where: {
+          id: booking.id,
+          status: "CONFIRMED",
+        },
+        data: {
+          status: "CHECKED_IN",
+          checkedInAt: new Date(),
+        },
+      });
+
+      if (updated.count !== 1) {
+        return { error: "INVALID_STATUS" };
+      }
+
+      return {
+        booking: await tx.booking.findUnique({
+          where: { id: booking.id },
+          include: adminBookingInclude,
+        }),
+      };
+    });
+
+    if (result.error === "NOT_FOUND") {
+      return sendError(res, 404, "Booking not found");
+    }
+
+    if (result.error === "INVALID_STATUS") {
+      return sendError(res, 409, "Only confirmed bookings can be checked in");
+    }
+
+    if (result.error === "ROOMS_NOT_RESERVED") {
+      return sendError(
+        res,
+        409,
+        "All rooms must have active reservations before check-in",
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Guest checked in successfully",
+      data: result.booking,
+    });
+  } catch (error) {
+    console.error("Admin check-in error:", error);
+    return sendError(res, 500, "Failed to check in booking");
+  }
+};
+
+// PATCH /api/admin/bookings/:id/end-reservation
+// Ends the entire booking and releases all its rooms.
+export const adminEndReservation = async (req, res) => {
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: {
+          id: req.params.id,
+        },
+        select: {
+          id: true,
+          status: true,
+          checkedInAt: true,
+        },
+      });
+
+      if (!booking) {
+        return { error: "NOT_FOUND" };
+      }
+
+      if (!["CONFIRMED", "CHECKED_IN"].includes(booking.status)) {
+        return { error: "INVALID_STATUS" };
+      }
+
+      // A booking ended before check-in is recorded as NO_SHOW.
+      // A booking ended after check-in is recorded as CHECKED_OUT.
+      const finalStatus =
+        booking.status === "CHECKED_IN" ? "CHECKED_OUT" : "NO_SHOW";
+
+      const updated = await tx.booking.updateMany({
+        where: {
+          id: booking.id,
+          status: booking.status,
+        },
+        data: {
+          status: finalStatus,
+          checkedOutAt: new Date(),
+        },
+      });
+
+      if (updated.count !== 1) {
+        return { error: "INVALID_STATUS" };
+      }
+
+      // Release every room belonging to this booking.
+      await tx.bookingRoom.updateMany({
+        where: {
+          bookingId: booking.id,
+          reservationStatus: {
+            in: ["HELD", "CONFIRMED"],
+          },
+        },
+        data: {
+          reservationStatus: "RELEASED",
+        },
+      });
+
+      return {
+        booking: await tx.booking.findUnique({
+          where: { id: booking.id },
+          include: adminBookingInclude,
+        }),
+      };
+    });
+
+    if (result.error === "NOT_FOUND") {
+      return sendError(res, 404, "Booking not found");
+    }
+
+    if (result.error === "INVALID_STATUS") {
+      return sendError(
+        res,
+        409,
+        "This booking has already ended or cannot be ended",
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Reservation ended and all assigned rooms released",
+      data: result.booking,
+    });
+  } catch (error) {
+    console.error("Admin end reservation error:", error);
+    return sendError(res, 500, "Failed to end reservation");
+  }
+};
+
+// =====================================================
 // ROOM MANAGEMENT
 // =====================================================
 

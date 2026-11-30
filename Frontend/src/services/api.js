@@ -50,6 +50,7 @@ export const API_ROUTES = {
     LOGOUT: "/admin/logout",
     ROOMS: "/admin/rooms",
     ROOM_TYPES: "/admin/room-types",
+    BOOKINGS: "/admin/bookings",
   },
 };
 
@@ -237,4 +238,21 @@ export const adminApi = {
     apiRequest(`${API_ROUTES.ADMIN.ROOMS}/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
+  // Booking management
+  getBookings: () => apiRequest(API_ROUTES.ADMIN.BOOKINGS),
+
+  getBookingById: (id) =>
+    apiRequest(`${API_ROUTES.ADMIN.BOOKINGS}/${encodeURIComponent(id)}`),
+
+  checkInBooking: (id) =>
+    apiRequest(
+      `${API_ROUTES.ADMIN.BOOKINGS}/${encodeURIComponent(id)}/check-in`,
+      { method: "PATCH" },
+    ),
+
+  endReservation: (id) =>
+    apiRequest(
+      `${API_ROUTES.ADMIN.BOOKINGS}/${encodeURIComponent(id)}/end-reservation`,
+      { method: "PATCH" },
+    ),
 };
