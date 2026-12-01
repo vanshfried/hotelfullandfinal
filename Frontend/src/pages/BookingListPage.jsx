@@ -150,7 +150,7 @@ const getPaymentLabel = (booking) => {
   return "Payment processing";
 };
 
-function BookingCard({ booking, isHistory }) {
+function BookingCard({ booking, isHistory, onCancel }) {
   const status = getBookingStatus(booking, isHistory);
   const nights = getNights(booking.checkIn, booking.checkOut);
 
@@ -245,6 +245,17 @@ function BookingCard({ booking, isHistory }) {
           Your booking is awaiting payment. It is not confirmed yet.
         </div>
       )}
+      {booking.status === "CONFIRMED" && !isHistory && (
+        <div className={styles.cancelSection}>
+          <button
+            type="button"
+            className={styles.cancelButton}
+            onClick={() => onCancel(booking)}
+          >
+            Cancel Booking
+          </button>
+        </div>
+      )}
     </article>
   );
 }
@@ -252,6 +263,11 @@ function BookingCard({ booking, isHistory }) {
 function BookingListPage({ type }) {
   const isHistory = type === "history";
 
+  const [selectedBooking, setSelectedBooking] = useState(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelMessage, setCancelMessage] = useState("");
+  const [cancelError, setCancelError] = useState("");
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -278,6 +294,37 @@ function BookingListPage({ type }) {
       );
     } finally {
       setLoading(false);
+    }
+  };
+  const handleCancelBooking = async () => {
+    if (!selectedBooking || cancelling) return;
+
+    setCancelling(true);
+    setCancelError("");
+    setCancelMessage("");
+
+    try {
+      const response = await bookingApi.cancelBooking(
+        selectedBooking.id,
+        cancelReason.trim(),
+      );
+
+      if (!response?.success) {
+        throw new Error(response?.message || "Unable to cancel this booking.");
+      }
+
+      setCancelMessage(
+        response.message || "Your cancellation request was processed.",
+      );
+
+      setSelectedBooking(null);
+      setCancelReason("");
+
+      await loadBookings();
+    } catch (err) {
+      setCancelError(err.message || "Unable to process your cancellation.");
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -404,12 +451,95 @@ function BookingListPage({ type }) {
                   key={booking.id}
                   booking={booking}
                   isHistory={isHistory}
+                  onCancel={setSelectedBooking}
                 />
               ))}
             </div>
           </>
         )}
       </section>
+      {selectedBooking && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.cancelModal}>
+            <span className={styles.sectionEyebrow}>BOOKING CANCELLATION</span>
+
+            <h2>Cancel this booking?</h2>
+
+            <p>
+              Booking reference:{" "}
+              <strong>
+                {selectedBooking.bookingCode || selectedBooking.id}
+              </strong>
+            </p>
+
+            <div className={styles.refundInfo}>
+              <strong>Cancellation policy</strong>
+              <p>
+                Cancellations made at least 24 hours before the check-in date
+                are eligible for a refund of 90% of the amount actually paid.
+                Cancellations within 24 hours are not eligible for a refund.
+              </p>
+              <p>
+                Final eligibility and refund amount will be determined by the
+                server.
+              </p>
+            </div>
+
+            <label className={styles.reasonLabel}>
+              Reason for cancellation (optional)
+            </label>
+
+            <textarea
+              className={styles.reasonInput}
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Tell us why you are cancelling..."
+              rows={3}
+            />
+
+            {cancelError && (
+              <div className={styles.cancelError}>{cancelError}</div>
+            )}
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.keepButton}
+                disabled={cancelling}
+                onClick={() => {
+                  setSelectedBooking(null);
+                  setCancelReason("");
+                  setCancelError("");
+                }}
+              >
+                Keep Booking
+              </button>
+
+              <button
+                type="button"
+                className={styles.confirmCancelButton}
+                disabled={cancelling}
+                onClick={handleCancelBooking}
+              >
+                {cancelling ? "Processing..." : "Confirm Cancellation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {cancelMessage && (
+        <div className={styles.cancelSuccess}>
+          {cancelMessage}
+          <button
+            type="button"
+            onClick={() => setCancelMessage("")}
+            aria-label="Dismiss message"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       <footer className={styles.footer}>
         <Link to="/" className={styles.footerLogo}>

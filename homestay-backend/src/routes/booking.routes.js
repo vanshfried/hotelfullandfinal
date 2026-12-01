@@ -7,6 +7,10 @@ import {
   getBookingHistory,
 } from "../controllers/booking.controller.js";
 
+import {
+  cancelBookingAndRefund,
+} from "../controllers/refund.controller.js";
+
 import authMiddleware from "../middleware/auth.middleware.js";
 
 const router = express.Router();
@@ -19,5 +23,8 @@ router.post("/", createBooking);
 router.get("/my-bookings", getMyBookings);
 
 router.get("/history", getBookingHistory);
+
+// Customer cancellation and refund request.
+router.post("/:id/cancel", cancelBookingAndRefund);
 
 export default router;

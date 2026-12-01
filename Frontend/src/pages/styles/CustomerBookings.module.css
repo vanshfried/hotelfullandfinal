@@ -515,6 +515,203 @@
   font-style: italic;
 }
 
+
+
+/* =================================
+   BOOKING CANCELLATION
+================================= */
+
+.cancelSection {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.cancelButton {
+  min-height: 39px;
+  padding: 0 16px;
+  border: 1px solid #b66f50;
+  border-radius: 3px;
+  background: white;
+  color: #a6533e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cancelButton:hover {
+  background: #a6533e;
+  color: white;
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 30, 24, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.cancelModal {
+  width: min(100%, 490px);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 30px;
+  border-radius: 6px;
+  background: #fcfaf5;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.cancelModal h2 {
+  margin: 12px 0;
+  color: #263d32;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 29px;
+  font-weight: 500;
+}
+
+.cancelModal > p {
+  color: #77786d;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.refundInfo {
+  margin: 20px 0;
+  padding: 15px;
+  border-left: 3px solid #b66f50;
+  background: #f6f3eb;
+  color: #56594f;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.refundInfo p {
+  margin: 7px 0 0;
+}
+
+.reasonLabel {
+  display: block;
+  margin-bottom: 8px;
+  color: #263d32;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reasonInput {
+  width: 100%;
+  min-height: 85px;
+  padding: 12px;
+  border: 1px solid #e8e2d5;
+  border-radius: 3px;
+  background: white;
+  color: #292d26;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.reasonInput:focus {
+  outline: 1px solid #263d32;
+}
+
+.modalActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.keepButton,
+.confirmCancelButton {
+  min-height: 42px;
+  padding: 0 15px;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.keepButton {
+  border: 1px solid #263d32;
+  background: transparent;
+  color: #263d32;
+}
+
+.confirmCancelButton {
+  border: 1px solid #a6533e;
+  background: #a6533e;
+  color: white;
+}
+
+.keepButton:disabled,
+.confirmCancelButton:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.cancelError,
+.cancelSuccess {
+  margin-top: 15px;
+  padding: 12px 14px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cancelError {
+  background: #f8e9e5;
+  color: #9b4d3d;
+}
+
+.cancelSuccess {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  max-width: min(420px, calc(100% - 40px));
+  padding: 15px 18px;
+  background: #e8f1e9;
+  color: #356342;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.cancelSuccess button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+@media (max-width: 500px) {
+  .cancelModal {
+    padding: 22px 18px;
+  }
+
+  .modalActions {
+    flex-direction: column-reverse;
+  }
+
+  .keepButton,
+  .confirmCancelButton {
+    width: 100%;
+  }
+}
+
+
 @media (max-width: 700px) {
   .header {
     min-height: 62px;

@@ -1,3 +1,4 @@
+// Frontend/src/pages/MyBookings.jsx
 
 import BookingListPage from "./BookingListPage";
 
