@@ -215,38 +215,24 @@ export const cancelBookingAndRefund = async (req, res) => {
         },
       );
 
-      const processed = razorpayRefund.status === "processed";
+      if (!razorpayRefund?.id) {
+        throw new Error("RAZORPAY_REFUND_ID_MISSING");
+      }
 
-      await prisma.$transaction(async (tx) => {
-        await tx.refund.update({
-          where: {
-            id: reservation.id,
-          },
-          data: {
-            providerRefundId: razorpayRefund.id,
-            status: processed ? "PROCESSED" : "PENDING",
-            processedAt: processed ? new Date() : null,
-          },
-        });
-
-        await tx.payment.update({
-          where: {
-            id: payment.id,
-          },
-          data: {
-            refundedAmount: new Decimal(payment.refundedAmount.toString())
-              .plus(refundAmount)
-              .toDecimalPlaces(2),
-            status: "PARTIALLY_REFUNDED",
-          },
-        });
+      // Save the provider ID so the webhook can identify this refund.
+      // Do NOT mark it processed here. The webhook owns final status updates.
+      await prisma.refund.update({
+        where: {
+          id: reservation.id,
+        },
+        data: {
+          providerRefundId: razorpayRefund.id,
+        },
       });
 
       return res.status(200).json({
         success: true,
-        message: processed
-          ? "Booking cancelled and refund processed."
-          : "Booking cancelled. Your refund is being processed.",
+        message: "Booking cancelled. Your refund is being processed.",
         data: {
           bookingId: booking.id,
           bookingCode: booking.bookingCode,
@@ -256,7 +242,7 @@ export const cancelBookingAndRefund = async (req, res) => {
           cancellationFee: new Decimal(payment.amount.toString())
             .minus(refundAmount)
             .toFixed(2),
-          refundStatus: processed ? "PROCESSED" : "PENDING",
+          refundStatus: "PENDING",
           razorpayRefundId: razorpayRefund.id,
         },
       });
