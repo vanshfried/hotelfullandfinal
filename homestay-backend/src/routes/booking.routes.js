@@ -9,6 +9,7 @@ import {
 
 import {
   cancelBookingAndRefund,
+  getMyRefundHistory
 } from "../controllers/refund.controller.js";
 
 import authMiddleware from "../middleware/auth.middleware.js";
@@ -26,5 +27,5 @@ router.get("/history", getBookingHistory);
 
 // Customer cancellation and refund request.
 router.post("/:id/cancel", cancelBookingAndRefund);
-
+router.get("/refund-history", getMyRefundHistory);
 export default router;

@@ -281,3 +281,77 @@ export const cancelBookingAndRefund = async (req, res) => {
     });
   }
 };
+
+export const getMyRefundHistory = async (req, res) => {
+  try {
+    if (!req.customerId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const bookings = await prisma.booking.findMany({
+      where: {
+        customerId: req.customerId,
+      },
+      select: {
+        id: true,
+        bookingCode: true,
+        checkIn: true,
+        checkOut: true,
+        status: true,
+        payments: {
+          select: {
+            id: true,
+            amount: true,
+            provider: true,
+            status: true,
+            refunds: true,
+          },
+        },
+      },
+    });
+
+    const refundHistory = bookings.flatMap((booking) =>
+      booking.payments.flatMap((payment) =>
+        payment.refunds.map((refund) => ({
+          id: refund.id,
+          bookingId: booking.id,
+          bookingCode: booking.bookingCode,
+          checkIn: booking.checkIn,
+          checkOut: booking.checkOut,
+          bookingStatus: booking.status,
+          paymentId: payment.id,
+          paymentAmount: payment.amount,
+          paymentProvider: payment.provider,
+          paymentStatus: payment.status,
+          refundAmount: refund.amount,
+          refundStatus: refund.status,
+          refundReason: refund.reason,
+          refundReference: refund.providerRefundId,
+          requestedAt: refund.createdAt,
+        })),
+      ),
+    );
+
+    refundHistory.sort(
+      (a, b) =>
+        new Date(b.requestedAt).getTime() -
+        new Date(a.requestedAt).getTime(),
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Refund history fetched successfully.",
+      data: refundHistory,
+    });
+  } catch (error) {
+    console.error("Get customer refund history error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch refund history.",
+    });
+  }
+};

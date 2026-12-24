@@ -32,6 +32,7 @@ export const API_ROUTES = {
     BASE: "/bookings",
     MY_BOOKINGS: "/bookings/my-bookings",
     HISTORY: "/bookings/history",
+    REFUND_HISTORY: "/bookings/refund-history",
     CANCEL: (id) => `/bookings/${encodeURIComponent(id)}/cancel`,
   },
 
@@ -184,7 +185,8 @@ export const bookingApi = {
   getMyBookings: () => apiRequest(API_ROUTES.BOOKINGS.MY_BOOKINGS),
 
   getBookingHistory: () => apiRequest(API_ROUTES.BOOKINGS.HISTORY),
-
+  getRefundHistory: () =>
+  apiRequest(API_ROUTES.BOOKINGS.REFUND_HISTORY),
   cancelBooking: (id, reason = "") =>
     apiRequest(API_ROUTES.BOOKINGS.CANCEL(id), {
       method: "POST",

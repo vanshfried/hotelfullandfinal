@@ -837,3 +837,26 @@
     text-align: right;
   }
 }
+/* =================================
+   REFUND HISTORY
+================================= */
+
+.refundReference {
+  display: grid;
+  gap: 7px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #eeeae2;
+}
+
+.refundReference strong {
+  color: var(--forest);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 500px) {
+  .refundReference strong {
+    font-size: 10px;
+  }
+}

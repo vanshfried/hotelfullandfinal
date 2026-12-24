@@ -10,6 +10,7 @@ import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import MyBookings from "./pages/MyBookings";
 import BookingHistory from "./pages/BookingHistory";
+import BookingListPage from "./pages/BookingListPage";
 function App() {
   return (
     <BrowserRouter>
@@ -39,6 +40,14 @@ function App() {
           element={
             <RequireAuth>
               <BookingHistory />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/refund-history"
+          element={
+            <RequireAuth>
+              <BookingListPage type="refunds" />
             </RequireAuth>
           }
         />

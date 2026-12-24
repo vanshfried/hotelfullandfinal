@@ -25,7 +25,39 @@ const formatDate = (value) => {
     year: "numeric",
   }).format(date);
 };
+const formatDateTime = (value) => {
+  if (!value) return "—";
 
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+};
+
+const getRefundStatus = (status) => {
+  const statuses = {
+    PENDING: { label: "Processing", className: "pending" },
+    PROCESSED: { label: "Refunded", className: "completed" },
+    COMPLETED: { label: "Refunded", className: "completed" },
+    SUCCESS: { label: "Refunded", className: "completed" },
+    FAILED: { label: "Failed", className: "cancelled" },
+    REJECTED: { label: "Rejected", className: "cancelled" },
+  };
+
+  return (
+    statuses[status] || {
+      label: status || "Unknown",
+      className: "expired",
+    }
+  );
+};
 const getNights = (checkIn, checkOut) => {
   const start = parseDate(checkIn);
   const end = parseDate(checkOut);
@@ -260,6 +292,54 @@ function BookingCard({ booking, isHistory, onCancel }) {
   );
 }
 
+function RefundCard({ refund }) {
+  const status = getRefundStatus(refund.refundStatus);
+
+  return (
+    <article className={styles.bookingCard}>
+      <div className={styles.cardTop}>
+        <div>
+          <span className={styles.bookingLabel}>BOOKING REFERENCE</span>
+          <h2 className={styles.bookingCode}>
+            {refund.bookingCode || refund.bookingId}
+          </h2>
+        </div>
+
+        <span className={`${styles.status} ${styles[status.className]}`}>
+          {status.label}
+        </span>
+      </div>
+
+      <div className={styles.cardDivider} />
+
+      <div className={styles.cardBottom}>
+        <div className={styles.paymentInfo}>
+          <span className={styles.detailLabel}>REFUND AMOUNT</span>
+          <strong>{formatPrice(refund.refundAmount)}</strong>
+        </div>
+
+        <div className={styles.totalInfo}>
+          <span className={styles.detailLabel}>REQUESTED ON</span>
+          <strong>{formatDateTime(refund.requestedAt)}</strong>
+        </div>
+      </div>
+
+      {refund.refundReason && (
+        <div className={styles.notice}>
+          <strong>Reason</strong>
+          <p>{refund.refundReason}</p>
+        </div>
+      )}
+
+      {refund.refundReference && (
+        <div className={styles.refundReference}>
+          <span className={styles.detailLabel}>RAZORPAY REFUND REFERENCE</span>
+          <strong>{refund.refundReference}</strong>
+        </div>
+      )}
+    </article>
+  );
+}
 function BookingListPage({ type }) {
   const isHistory = type === "history";
 
@@ -271,26 +351,34 @@ function BookingListPage({ type }) {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const isRefundHistory = type === "refunds";
 
+  const [refunds, setRefunds] = useState([]);
   const loadBookings = async () => {
     setLoading(true);
     setError("");
 
     try {
-      const response = isHistory
-        ? await bookingApi.getBookingHistory()
-        : await bookingApi.getMyBookings();
+      const response = isRefundHistory
+        ? await bookingApi.getRefundHistory()
+        : isHistory
+          ? await bookingApi.getBookingHistory()
+          : await bookingApi.getMyBookings();
 
       if (!response?.success) {
-        throw new Error(response?.message || "Unable to load your bookings.");
+        throw new Error(response?.message || "Unable to load your records.");
       }
 
-      setBookings(response.data || []);
+      if (isRefundHistory) {
+        setRefunds(response.data || []);
+      } else {
+        setBookings(response.data || []);
+      }
     } catch (err) {
       setError(
         err.status === 401
           ? "Your session has expired. Please sign in again."
-          : err.message || "Unable to load your bookings.",
+          : err.message || "Unable to load your records.",
       );
     } finally {
       setLoading(false);
@@ -332,7 +420,13 @@ function BookingListPage({ type }) {
     loadBookings();
   }, [type]);
 
-  const pageTitle = isHistory ? "Booking History" : "My Bookings";
+  const pageTitle = isRefundHistory
+    ? "Refund History"
+    : isHistory
+      ? "Booking History"
+      : "My Bookings";
+
+  const records = isRefundHistory ? refunds : bookings;
 
   return (
     <main className={styles.page}>
@@ -344,7 +438,7 @@ function BookingListPage({ type }) {
         <nav className={styles.nav}>
           <Link
             to="/my-bookings"
-            className={!isHistory ? styles.activeNav : ""}
+            className={!isHistory && !isRefundHistory ? styles.activeNav : ""}
           >
             My Bookings
           </Link>
@@ -354,6 +448,12 @@ function BookingListPage({ type }) {
             className={isHistory ? styles.activeNav : ""}
           >
             History
+          </Link>
+          <Link
+            to="/refund-history"
+            className={isRefundHistory ? styles.activeNav : ""}
+          >
+            Refunds
           </Link>
 
           <Link to="/" className={styles.homeLink}>
@@ -380,10 +480,20 @@ function BookingListPage({ type }) {
         <div className={styles.sectionHeading}>
           <div>
             <span className={styles.sectionEyebrow}>
-              {isHistory ? "PAST RESERVATIONS" : "YOUR RESERVATIONS"}
+              {isRefundHistory
+                ? "PAYMENTS & REFUNDS"
+                : isHistory
+                  ? "PAST RESERVATIONS"
+                  : "YOUR RESERVATIONS"}
             </span>
 
-            <h2>{isHistory ? "Previous stays" : "Upcoming stays"}</h2>
+            <h2>
+              {isRefundHistory
+                ? "Your refund requests"
+                : isHistory
+                  ? "Previous stays"
+                  : "Upcoming stays"}
+            </h2>
           </div>
 
           <button
@@ -399,7 +509,11 @@ function BookingListPage({ type }) {
         {loading && (
           <div className={styles.messageState}>
             <span className={styles.loader} />
-            <p>Loading your bookings...</p>
+            <p>
+              {isRefundHistory
+                ? "Loading your refund history..."
+                : "Loading your bookings..."}
+            </p>
           </div>
         )}
 
@@ -418,18 +532,24 @@ function BookingListPage({ type }) {
           </div>
         )}
 
-        {!loading && !error && bookings.length === 0 && (
+        {!loading && !error && records.length === 0 && (
           <div className={styles.emptyState}>
             <div className={styles.emptyIcon}>{isHistory ? "⌂" : "✦"}</div>
 
             <h3>
-              {isHistory ? "No booking history yet" : "Nothing booked just yet"}
+              {isRefundHistory
+                ? "No refunds yet"
+                : isHistory
+                  ? "No booking history yet"
+                  : "Nothing booked just yet"}
             </h3>
 
             <p>
-              {isHistory
-                ? "Your completed and past reservations will appear here."
-                : "Your upcoming reservations will appear here once you make a booking."}
+              {isRefundHistory
+                ? "Refund requests associated with your bookings will appear here."
+                : isHistory
+                  ? "Your completed and past reservations will appear here."
+                  : "Your upcoming reservations will appear here once you make a booking."}
             </p>
 
             <Link to="/#rooms" className={styles.primaryButton}>
@@ -438,22 +558,33 @@ function BookingListPage({ type }) {
           </div>
         )}
 
-        {!loading && !error && bookings.length > 0 && (
+        {!loading && !error && records.length > 0 && (
           <>
             <p className={styles.resultCount}>
-              {bookings.length} {bookings.length === 1 ? "booking" : "bookings"}{" "}
+              {records.length}{" "}
+              {isRefundHistory
+                ? records.length === 1
+                  ? "refund"
+                  : "refunds"
+                : records.length === 1
+                  ? "booking"
+                  : "bookings"}{" "}
               found
             </p>
 
             <div className={styles.bookingList}>
-              {bookings.map((booking) => (
-                <BookingCard
-                  key={booking.id}
-                  booking={booking}
-                  isHistory={isHistory}
-                  onCancel={setSelectedBooking}
-                />
-              ))}
+              {records.map((record) =>
+                isRefundHistory ? (
+                  <RefundCard key={record.id} refund={record} />
+                ) : (
+                  <BookingCard
+                    key={record.id}
+                    booking={record}
+                    isHistory={isHistory}
+                    onCancel={setSelectedBooking}
+                  />
+                ),
+              )}
             </div>
           </>
         )}
