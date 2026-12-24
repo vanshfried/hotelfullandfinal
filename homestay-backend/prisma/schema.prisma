@@ -20,6 +20,11 @@ enum BookingStatus {
   NO_SHOW
 }
 
+enum BookingSource {
+  ONLINE
+  OFFLINE_ENTRY
+}
+
 enum ReservationStatus {
   HELD
   CONFIRMED
@@ -120,10 +125,11 @@ model Room {
 // -------------------------
 
 model Booking {
-  id          String    @id @default(cuid())
-  bookingCode String    @unique
+  id          String        @id @default(cuid())
+  bookingCode String        @unique
+  source      BookingSource @default(ONLINE)
   customerId  String?
-  customer    Customer? @relation(fields: [customerId], references: [id])
+  customer    Customer?     @relation(fields: [customerId], references: [id])
   guestName   String
   guestEmail  String
   guestPhone  String
@@ -186,8 +192,10 @@ model BookingRoom {
   // Number of guests assigned to this physical room.
   guestsCount Int
 
-  checkIn  DateTime @db.Date
-  checkOut DateTime @db.Date
+  checkIn    DateTime  @db.Date
+  checkOut   DateTime  @db.Date
+  checkInAt  DateTime? @db.Timestamptz(3)
+  checkOutAt DateTime? @db.Timestamptz(3)
 
   reservationStatus ReservationStatus @default(HELD)
 
@@ -196,6 +204,7 @@ model BookingRoom {
 
   @@unique([bookingId, roomId])
   @@index([roomId, checkIn, checkOut, reservationStatus])
+  @@index([roomId, checkInAt, checkOutAt, reservationStatus])
 }
 
 // -------------------------

@@ -125,14 +125,19 @@ const AdminRooms = ({
 
     if (!selectedRoom) return;
 
-    if (!blockForm.startAt || !blockForm.endAt) {
-      setBlockError("Please select both start and end date/time.");
+    if (
+      !blockForm.startAt ||
+      !blockForm.endAt ||
+      !blockForm.guestName.trim() ||
+      !blockForm.guestEmail.trim() ||
+      !blockForm.guestPhone.trim()
+    ) {
+      setBlockError("Please complete all guest and booking details.");
       return;
     }
 
-    // Both values are local datetime strings in the same timezone.
     if (blockForm.startAt >= blockForm.endAt) {
-      setBlockError("End time must be later than start time.");
+      setBlockError("Checkout must be later than check-in.");
       return;
     }
 
@@ -144,19 +149,19 @@ const AdminRooms = ({
       await adminApi.createRoomBlock(selectedRoom.id, {
         startAt: toIndiaIso(blockForm.startAt),
         endAt: toIndiaIso(blockForm.endAt),
-        guestName: blockForm.guestName.trim() || undefined,
-        guestPhone: blockForm.guestPhone.trim() || undefined,
-        notes: blockForm.notes.trim() || undefined,
+        guestName: blockForm.guestName.trim(),
+        guestEmail: blockForm.guestEmail.trim(),
+        guestPhone: blockForm.guestPhone.trim(),
+        guestsCount: Number(blockForm.guestsCount),
       });
 
       setBlockForm(emptyBlockForm);
-      setBlockNotice("Offline reservation created successfully.");
+      setBlockNotice("Offline booking created successfully.");
 
       await loadBlocks(selectedRoom.id);
       await onRefreshRooms?.();
     } catch (error) {
-      setBlockError(error.message || "Unable to create offline reservation.");
-
+      setBlockError(error.message || "Unable to create offline booking.");
       onError?.(error);
     } finally {
       setSavingBlock(false);
@@ -388,7 +393,7 @@ const AdminRooms = ({
           >
             <div className={styles.sectionHeading}>
               <div>
-                <h2 id="room-block-title">Offline Reservations</h2>
+                <h2 id="room-block-title">Room Bookings</h2>
 
                 <p>
                   Room {selectedRoom.roomNumber} · {selectedRoom.roomType?.name}
@@ -410,30 +415,7 @@ const AdminRooms = ({
 
             {/* CREATE OFFLINE RESERVATION */}
             <form className={styles.blockForm} onSubmit={handleCreateBlock}>
-              <h3>Create Offline Reservation</h3>
-
-              <label>
-                Start date and time
-                <input
-                  type="datetime-local"
-                  name="startAt"
-                  value={blockForm.startAt}
-                  onChange={handleBlockFormChange}
-                  required
-                />
-              </label>
-
-              <label>
-                End date and time
-                <input
-                  type="datetime-local"
-                  name="endAt"
-                  value={blockForm.endAt}
-                  onChange={handleBlockFormChange}
-                  min={blockForm.startAt || undefined}
-                  required
-                />
-              </label>
+              <h3>Create Offline Booking</h3>
 
               <label>
                 Guest name
@@ -444,6 +426,19 @@ const AdminRooms = ({
                   maxLength={100}
                   value={blockForm.guestName}
                   onChange={handleBlockFormChange}
+                  required
+                />
+              </label>
+
+              <label>
+                Guest email
+                <input
+                  type="email"
+                  name="guestEmail"
+                  placeholder="Guest email"
+                  value={blockForm.guestEmail}
+                  onChange={handleBlockFormChange}
+                  required
                 />
               </label>
 
@@ -456,28 +451,54 @@ const AdminRooms = ({
                   maxLength={30}
                   value={blockForm.guestPhone}
                   onChange={handleBlockFormChange}
+                  required
                 />
               </label>
 
               <label>
-                Notes
-                <textarea
-                  name="notes"
-                  placeholder="Optional notes"
-                  maxLength={1000}
-                  value={blockForm.notes}
+                Number of guests
+                <input
+                  type="number"
+                  name="guestsCount"
+                  min="1"
+                  max={selectedRoom.roomType?.maxOccupancy || 100}
+                  value={blockForm.guestsCount}
                   onChange={handleBlockFormChange}
+                  required
+                />
+              </label>
+
+              <label>
+                Check-in date and time
+                <input
+                  type="datetime-local"
+                  name="startAt"
+                  value={blockForm.startAt}
+                  onChange={handleBlockFormChange}
+                  required
+                />
+              </label>
+
+              <label>
+                Checkout date and time
+                <input
+                  type="datetime-local"
+                  name="endAt"
+                  value={blockForm.endAt}
+                  onChange={handleBlockFormChange}
+                  min={blockForm.startAt || undefined}
+                  required
                 />
               </label>
 
               <button type="submit" disabled={savingBlock}>
-                {savingBlock ? "Creating..." : "Create Reservation"}
+                {savingBlock ? "Creating booking..." : "Create Booking"}
               </button>
             </form>
 
             {/* RESERVATION HISTORY */}
             <div className={styles.blockList}>
-              <h3>Reservation History</h3>
+              <h3>Booking History</h3>
 
               {blocksLoading ? (
                 <p>Loading reservations...</p>
@@ -494,40 +515,52 @@ const AdminRooms = ({
 
                         <p>{block.guestPhone || "No phone provided"}</p>
 
+                        {block.guestEmail && <p>{block.guestEmail}</p>}
+
+                        {block.bookingCode && (
+                          <p>Booking: {block.bookingCode}</p>
+                        )}
+
+                        {block.guestsCount && (
+                          <p>Guests: {block.guestsCount}</p>
+                        )}
+
                         <p>
                           {formatDateTime(block.startAt)}
                           {" — "}
                           {formatDateTime(block.endAt)}
                         </p>
 
-                        {block.notes && <p>{block.notes}</p>}
-
                         <span
                           className={`${styles.badge} ${
-                            status === "Occupied"
+                            block.status === "CHECKED_IN"
                               ? styles.OCCUPIED
-                              : status === "Cancelled" || status === "Expired"
+                              : block.status === "CANCELLED" ||
+                                  block.status === "CHECKED_OUT" ||
+                                  block.status === "NO_SHOW"
                                 ? styles.OUT_OF_SERVICE
                                 : styles.CONFIRMED
                           }`}
                         >
-                          {status}
+                          {block.status || getBlockStatus(block)}
                         </span>
                       </div>
 
-                      {block.isActive &&
-                        new Date(block.endAt).getTime() > Date.now() && (
-                          <button
-                            type="button"
-                            className={styles.dangerBtn}
-                            disabled={cancellingBlockId === block.id}
-                            onClick={() => handleCancelBlock(block.id)}
-                          >
-                            {cancellingBlockId === block.id
-                              ? "Cancelling..."
-                              : "Cancel"}
-                          </button>
-                        )}
+                      {block.isBooking ? (
+                        block.status === "CONFIRMED"
+                      ) : block.isActive &&
+                        new Date(block.endAt).getTime() > Date.now() ? (
+                        <button
+                          type="button"
+                          className={styles.dangerBtn}
+                          disabled={cancellingBlockId === block.id}
+                          onClick={() => handleCancelBlock(block.id)}
+                        >
+                          {cancellingBlockId === block.id
+                            ? "Cancelling..."
+                            : "Cancel"}
+                        </button>
+                      ) : null}
                     </div>
                   );
                 })
