@@ -286,6 +286,10 @@ function HomePage() {
             Patnitop Hills<span>.</span>
           </Link>
           <p>A comfortable place to call home during your travels.</p>
+
+          <a href="tel:+917006165520" className={styles.footerPhone}>
+            <span>☎</span> +91 70061 65520
+          </a>
         </div>
 
         <div className={styles.footerRight}>
