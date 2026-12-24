@@ -49,9 +49,20 @@ export const API_ROUTES = {
     LOGIN: "/admin/login",
     ME: "/admin/me",
     LOGOUT: "/admin/logout",
+
     ROOMS: "/admin/rooms",
     ROOM_TYPES: "/admin/room-types",
+    ROOM_TYPE_PRICE: (roomTypeId) =>
+      `/admin/room-types/${encodeURIComponent(roomTypeId)}/price`,
+
     BOOKINGS: "/admin/bookings",
+
+    // Offline room booking / blocking
+    ROOM_BLOCKS: (roomId) =>
+      `/admin/rooms/${encodeURIComponent(roomId)}/blocks`,
+
+    CANCEL_ROOM_BLOCK: (blockId) =>
+      `/admin/blocks/${encodeURIComponent(blockId)}/cancel`,
   },
 };
 
@@ -225,9 +236,19 @@ export const adminApi = {
       method: "POST",
     }),
 
+  /* ---------------------------------
+     ROOM MANAGEMENT
+  --------------------------------- */
+
   getRooms: () => apiRequest(API_ROUTES.ADMIN.ROOMS),
 
   getRoomTypes: () => apiRequest(API_ROUTES.ADMIN.ROOM_TYPES),
+
+  updateRoomTypePrice: (roomTypeId, data) =>
+    apiRequest(API_ROUTES.ADMIN.ROOM_TYPE_PRICE(roomTypeId), {
+      method: "PATCH",
+      body: data,
+    }),
 
   addRoom: (data) =>
     apiRequest(API_ROUTES.ADMIN.ROOMS, {
@@ -245,7 +266,31 @@ export const adminApi = {
     apiRequest(`${API_ROUTES.ADMIN.ROOMS}/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
-  // Booking management
+
+  /* ---------------------------------
+     OFFLINE ROOM BOOKINGS
+  --------------------------------- */
+
+  // Get all offline bookings and cancellation history for a room.
+  getRoomBlocks: (roomId) => apiRequest(API_ROUTES.ADMIN.ROOM_BLOCKS(roomId)),
+
+  // Create an offline booking for a physical room.
+  createRoomBlock: (roomId, data) =>
+    apiRequest(API_ROUTES.ADMIN.ROOM_BLOCKS(roomId), {
+      method: "POST",
+      body: data,
+    }),
+
+  // Cancel an offline booking without deleting its history.
+  cancelRoomBlock: (blockId) =>
+    apiRequest(API_ROUTES.ADMIN.CANCEL_ROOM_BLOCK(blockId), {
+      method: "PATCH",
+    }),
+
+  /* ---------------------------------
+     ONLINE BOOKING MANAGEMENT
+  --------------------------------- */
+
   getBookings: () => apiRequest(API_ROUTES.ADMIN.BOOKINGS),
 
   getBookingById: (id) =>

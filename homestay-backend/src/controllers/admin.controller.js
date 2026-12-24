@@ -81,7 +81,13 @@ const updateRoomSchema = z
     roomTypeId: z.string().trim().min(1).optional(),
   })
   .refine((data) => Object.keys(data).length > 0);
-
+const updateRoomTypePriceSchema = z.object({
+  basePrice: z.coerce
+    .number()
+    .finite()
+    .positive("Price must be greater than zero")
+    .max(10000000, "Price is too high"),
+});
 // =====================================================
 // ADMIN AUTHENTICATION
 // =====================================================
@@ -618,7 +624,61 @@ export const getAdminRoomTypes = async (req, res) => {
     return sendError(res, 500, "Failed to load room types");
   }
 };
+// =====================================================
+// UPDATE ROOM TYPE PRICE
+// =====================================================
 
+// PATCH /api/admin/room-types/:id/price
+export const updateRoomTypePrice = async (req, res) => {
+  try {
+    const validation = updateRoomTypePriceSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return sendError(
+        res,
+        400,
+        validation.error.issues[0]?.message || "Invalid room price",
+      );
+    }
+
+    const roomTypeId = req.params.id;
+    const { basePrice } = validation.data;
+
+    const existingRoomType = await prisma.roomType.findUnique({
+      where: { id: roomTypeId },
+      select: { id: true },
+    });
+
+    if (!existingRoomType) {
+      return sendError(res, 404, "Room type not found");
+    }
+
+    const updatedRoomType = await prisma.roomType.update({
+      where: { id: roomTypeId },
+      data: { basePrice },
+      select: {
+        id: true,
+        name: true,
+        basePrice: true,
+        maxOccupancy: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Room price updated successfully",
+      data: updatedRoomType,
+    });
+  } catch (error) {
+    if (error.code === "P2025") {
+      return sendError(res, 404, "Room type not found");
+    }
+
+    console.error("Admin update room type price error:", error);
+
+    return sendError(res, 500, "Failed to update room price");
+  }
+};
 // =====================================================
 // CREATE ROOM
 // =====================================================
@@ -856,5 +916,266 @@ export const deleteRoom = async (req, res) => {
 
     console.error("Admin delete room error:", error);
     return sendError(res, 500, "Failed to delete room");
+  }
+};
+
+// =====================================================
+// OFFLINE ROOM BOOKINGS / ROOM BLOCKS
+// =====================================================
+
+const createRoomBlockSchema = z
+  .object({
+    startAt: z.iso.datetime({ offset: true }),
+    endAt: z.iso.datetime({ offset: true }),
+    guestName: z.string().trim().max(100).optional(),
+    guestPhone: z.string().trim().max(30).optional(),
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .refine(
+    (data) => new Date(data.startAt).getTime() < new Date(data.endAt).getTime(),
+    {
+      message: "End time must be after start time",
+      path: ["endAt"],
+    },
+  );
+
+// GET /api/admin/rooms/:id/blocks
+// Returns active and cancelled blocks for a room.
+export const getRoomBlocks = async (req, res) => {
+  try {
+    const room = await prisma.room.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, roomNumber: true },
+    });
+
+    if (!room) {
+      return sendError(res, 404, "Room not found");
+    }
+
+    const blocks = await prisma.roomBlock.findMany({
+      where: {
+        roomId: room.id,
+      },
+      orderBy: {
+        startAt: "desc",
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      room,
+      count: blocks.length,
+      data: blocks,
+    });
+  } catch (error) {
+    console.error("Admin get room blocks error:", error);
+    return sendError(res, 500, "Failed to load room blocks");
+  }
+};
+
+// POST /api/admin/rooms/:id/blocks
+// Creates an offline booking for one physical room.
+export const createRoomBlock = async (req, res) => {
+  try {
+    const validation = createRoomBlockSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return sendError(
+        res,
+        400,
+        validation.error.issues[0]?.message || "Invalid room block details",
+      );
+    }
+
+    const roomId = req.params.id;
+    const { startAt, endAt, guestName, guestPhone, notes } = validation.data;
+
+    const start = new Date(startAt);
+    const end = new Date(endAt);
+
+    const result = await prisma.$transaction(
+      async (tx) => {
+        // Lock this physical room. Online allocation uses the same
+        // room-row locks, preventing concurrent booking conflicts.
+        const lockedRooms = await tx.$queryRaw`
+          SELECT id
+          FROM "Room"
+          WHERE id = ${roomId}
+          FOR UPDATE
+        `;
+
+        if (lockedRooms.length === 0) {
+          return { error: "ROOM_NOT_FOUND" };
+        }
+
+        const room = await tx.room.findUnique({
+          where: { id: roomId },
+          select: {
+            id: true,
+            roomNumber: true,
+            isActive: true,
+          },
+        });
+
+        if (!room) {
+          return { error: "ROOM_NOT_FOUND" };
+        }
+
+        if (!room.isActive) {
+          return { error: "ROOM_INACTIVE" };
+        }
+
+        // BookingRoom uses date-only columns. Convert those dates
+        // to UTC-midnight timestamps before comparing with this
+        // exact-time offline block.
+        const bookingConflicts = await tx.$queryRaw`
+          SELECT br.id
+          FROM "BookingRoom" br
+          WHERE br."roomId" = ${roomId}
+            AND br."reservationStatus" IN ('HELD', 'CONFIRMED')
+            AND (br."checkIn"::timestamp AT TIME ZONE 'UTC') < ${end}
+            AND (br."checkOut"::timestamp AT TIME ZONE 'UTC') > ${start}
+          LIMIT 1
+        `;
+
+        if (bookingConflicts.length > 0) {
+          return { error: "BOOKING_CONFLICT" };
+        }
+
+        // Check for another active offline block.
+        const blockConflict = await tx.roomBlock.findFirst({
+          where: {
+            roomId,
+            isActive: true,
+            startAt: {
+              lt: end,
+            },
+            endAt: {
+              gt: start,
+            },
+          },
+          select: {
+            id: true,
+          },
+        });
+
+        if (blockConflict) {
+          return { error: "BLOCK_CONFLICT" };
+        }
+
+        const block = await tx.roomBlock.create({
+          data: {
+            roomId,
+            startAt: start,
+            endAt: end,
+            guestName: guestName || null,
+            guestPhone: guestPhone || null,
+            notes: notes || null,
+          },
+        });
+
+        return {
+          block,
+          room,
+        };
+      },
+      {
+        isolationLevel: "Serializable",
+      },
+    );
+
+    if (result.error === "ROOM_NOT_FOUND") {
+      return sendError(res, 404, "Room not found");
+    }
+
+    if (result.error === "ROOM_INACTIVE") {
+      return sendError(
+        res,
+        409,
+        "This room is out of service and cannot be booked",
+      );
+    }
+
+    if (result.error === "BOOKING_CONFLICT") {
+      return sendError(
+        res,
+        409,
+        "This room already has an online booking or active reservation during that period",
+      );
+    }
+
+    if (result.error === "BLOCK_CONFLICT") {
+      return sendError(
+        res,
+        409,
+        "This room already has an offline booking during that period",
+      );
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Offline room booking created successfully",
+      data: result.block,
+    });
+  } catch (error) {
+    if (error.code === "P2034") {
+      return sendError(
+        res,
+        409,
+        "The room was updated by another request. Please try again.",
+      );
+    }
+
+    console.error("Admin create room block error:", error);
+    return sendError(res, 500, "Failed to create offline room booking");
+  }
+};
+
+// PATCH /api/admin/blocks/:id/cancel
+// Soft-cancels a block. The record remains as history.
+export const cancelRoomBlock = async (req, res) => {
+  try {
+    const existingBlock = await prisma.roomBlock.findUnique({
+      where: {
+        id: req.params.id,
+      },
+    });
+
+    if (!existingBlock) {
+      return sendError(res, 404, "Room block not found");
+    }
+
+    if (!existingBlock.isActive) {
+      return sendError(res, 409, "This room block is already cancelled");
+    }
+
+    const updated = await prisma.roomBlock.updateMany({
+      where: {
+        id: existingBlock.id,
+        isActive: true,
+      },
+      data: {
+        isActive: false,
+      },
+    });
+
+    if (updated.count !== 1) {
+      return sendError(res, 409, "This room block has already been cancelled");
+    }
+
+    const block = await prisma.roomBlock.findUnique({
+      where: {
+        id: existingBlock.id,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Offline room booking cancelled successfully",
+      data: block,
+    });
+  } catch (error) {
+    console.error("Admin cancel room block error:", error);
+    return sendError(res, 500, "Failed to cancel room block");
   }
 };

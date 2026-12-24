@@ -1,8 +1,12 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import styles from "./styles/AdminDashboard.module.css";
 import { adminApi } from "../services/api";
+
+import AdminBookings from "../components/admin/AdminBookings";
+import BookingDetails from "../components/admin/BookingDetails";
+import AdminRooms from "../components/Admin/AdminRooms";
 
 const STATUS_LABEL = {
   AVAILABLE: "Available",
@@ -23,33 +27,40 @@ const formatDate = (date) =>
     timeZone: "UTC",
   });
 
-const money = (amount) =>
-  `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+const money = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
 
+  // Navigation
   const [activeTab, setActiveTab] = useState("bookings");
 
+  // Dashboard data
   const [rooms, setRooms] = useState([]);
   const [summary, setSummary] = useState(null);
   const [roomTypes, setRoomTypes] = useState([]);
-
   const [bookings, setBookings] = useState([]);
   const [selectedBooking, setSelectedBooking] = useState(null);
 
+  // UI state
   const [loading, setLoading] = useState(true);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
   const [busyId, setBusyId] = useState(null);
   const [adding, setAdding] = useState(false);
-
+  const [savingPrice, setSavingPrice] = useState(false);
+  const [editingPriceId, setEditingPriceId] = useState(null);
+  const [newPrice, setNewPrice] = useState("");
+  // Add-room form
   const [newRoom, setNewRoom] = useState({
     roomNumber: "",
     roomTypeId: "",
   });
+
+  // --------------------------------------------------
+  // AUTHENTICATION / ERROR HANDLING
+  // --------------------------------------------------
 
   const handleError = useCallback(
     (err) => {
@@ -62,7 +73,7 @@ const AdminDashboard = () => {
 
       setError(err.message || "Something went wrong.");
     },
-    [navigate]
+    [navigate],
   );
 
   const logout = async () => {
@@ -76,8 +87,13 @@ const AdminDashboard = () => {
     }
   };
 
+  // --------------------------------------------------
+  // DATA LOADING
+  // --------------------------------------------------
+
   const loadRooms = useCallback(async () => {
     const response = await adminApi.getRooms();
+
     setRooms(response.data || []);
     setSummary(response.summary || null);
   }, []);
@@ -97,6 +113,10 @@ const AdminDashboard = () => {
       handleError(err);
     }
   }, [loadRooms, loadBookings, handleError]);
+
+  // --------------------------------------------------
+  // INITIAL LOAD
+  // --------------------------------------------------
 
   useEffect(() => {
     let cancelled = false;
@@ -135,10 +155,15 @@ const AdminDashboard = () => {
     };
   }, [handleError]);
 
+  // --------------------------------------------------
+  // BOOKING ACTIONS
+  // --------------------------------------------------
+
   const openBooking = async (booking) => {
     setSelectedBooking(booking);
     setDetailsLoading(true);
     setError("");
+    setNotice("");
 
     try {
       const response = await adminApi.getBookingById(booking.id);
@@ -148,6 +173,20 @@ const AdminDashboard = () => {
     } finally {
       setDetailsLoading(false);
     }
+  };
+
+  const openBookingById = (bookingId) => {
+    const booking = bookings.find((item) => item.id === bookingId);
+
+    if (booking) {
+      openBooking(booking);
+    }
+  };
+
+  const backToBookings = () => {
+    setSelectedBooking(null);
+    setError("");
+    setNotice("");
   };
 
   const checkIn = async (booking) => {
@@ -176,7 +215,7 @@ const AdminDashboard = () => {
 
     const message = isCheckedIn
       ? `End the reservation for ${booking.guestName} and make all assigned rooms vacant?`
-      : `End this reservation as NO SHOW and release all assigned rooms?`;
+      : "End this reservation as NO SHOW and release all assigned rooms?";
 
     if (!window.confirm(message)) return;
 
@@ -188,12 +227,13 @@ const AdminDashboard = () => {
       await adminApi.endReservation(booking.id);
 
       setSelectedBooking(null);
+
       await Promise.all([loadBookings(), loadRooms()]);
 
       setNotice(
         isCheckedIn
           ? "Reservation ended. All assigned rooms have been released."
-          : "Booking marked as no-show. All assigned rooms have been released."
+          : "Booking marked as no-show. All assigned rooms have been released.",
       );
     } catch (err) {
       handleError(err);
@@ -202,18 +242,24 @@ const AdminDashboard = () => {
     }
   };
 
+  // --------------------------------------------------
+  // ROOM ACTIONS
+  // --------------------------------------------------
+
   const toggleActive = async (room) => {
     if (
       room.isActive &&
       room.upcomingBookings > 0 &&
       !window.confirm(
-        `Room ${room.roomNumber} has ${room.upcomingBookings} upcoming booking(s). Disabling it only hides it from new bookings. Continue?`
+        `Room ${room.roomNumber} has ${room.upcomingBookings} upcoming booking(s). Disabling it only hides it from new bookings. Continue?`,
       )
     ) {
       return;
     }
 
     setBusyId(room.id);
+    setError("");
+    setNotice("");
 
     try {
       await adminApi.updateRoom(room.id, {
@@ -232,10 +278,14 @@ const AdminDashboard = () => {
     if (!window.confirm(`Delete room ${room.roomNumber}?`)) return;
 
     setBusyId(room.id);
+    setError("");
+    setNotice("");
 
     try {
       await adminApi.deleteRoom(room.id);
       await loadRooms();
+
+      setNotice(`Room ${room.roomNumber} deleted successfully.`);
     } catch (err) {
       handleError(err);
     } finally {
@@ -243,10 +293,12 @@ const AdminDashboard = () => {
     }
   };
 
-  const addRoom = async (e) => {
-    e.preventDefault();
+  const addRoom = async (event) => {
+    event.preventDefault();
+
     setAdding(true);
     setError("");
+    setNotice("");
 
     try {
       await adminApi.addRoom(newRoom);
@@ -257,6 +309,7 @@ const AdminDashboard = () => {
       }));
 
       await loadRooms();
+
       setNotice("Room added successfully.");
     } catch (err) {
       handleError(err);
@@ -264,16 +317,68 @@ const AdminDashboard = () => {
       setAdding(false);
     }
   };
+  const updateRoomPrice = async (roomTypeId) => {
+    const price = Number(newPrice);
+
+    if (!Number.isFinite(price) || price <= 0) {
+      setError("Enter a valid price greater than zero.");
+      return;
+    }
+
+    setSavingPrice(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await adminApi.updateRoomTypePrice(roomTypeId, {
+        basePrice: price,
+      });
+
+      setRoomTypes((prev) =>
+        prev.map((roomType) =>
+          roomType.id === roomTypeId ? response.data : roomType,
+        ),
+      );
+
+      setEditingPriceId(null);
+      setNewPrice("");
+      setNotice("Room price updated successfully.");
+    } catch (err) {
+      handleError(err);
+    } finally {
+      setSavingPrice(false);
+    }
+  };
+
+  // --------------------------------------------------
+  // NAVIGATION
+  // --------------------------------------------------
+
+  const changeTab = (tab) => {
+    setActiveTab(tab);
+    setSelectedBooking(null);
+    setError("");
+    setNotice("");
+  };
+
+  // --------------------------------------------------
+  // LOADING
+  // --------------------------------------------------
 
   if (loading) {
     return <div className={styles.loading}>Loading admin dashboard...</div>;
   }
+
+  // --------------------------------------------------
+  // DASHBOARD UI
+  // --------------------------------------------------
 
   return (
     <div className={styles.layout}>
       <aside className={styles.sidebar}>
         <div className={styles.brand}>
           <span className={styles.brandMark}>H</span>
+
           <div>
             <strong>HOMESTAY</strong>
             <span>ADMIN PANEL</span>
@@ -286,12 +391,10 @@ const AdminDashboard = () => {
           className={`${styles.navItem} ${
             activeTab === "bookings" ? styles.navActive : ""
           }`}
-          onClick={() => {
-            setActiveTab("bookings");
-            setSelectedBooking(null);
-          }}
+          onClick={() => changeTab("bookings")}
         >
-          <span>▦</span> Bookings
+          <span>▦</span>
+          Bookings
           <span className={styles.navCount}>{bookings.length}</span>
         </button>
 
@@ -299,12 +402,19 @@ const AdminDashboard = () => {
           className={`${styles.navItem} ${
             activeTab === "rooms" ? styles.navActive : ""
           }`}
-          onClick={() => {
-            setActiveTab("rooms");
-            setSelectedBooking(null);
-          }}
+          onClick={() => changeTab("rooms")}
         >
-          <span>▤</span> Room management
+          <span>▤</span>
+          Room management
+        </button>
+        <button
+          className={`${styles.navItem} ${
+            activeTab === "pricing" ? styles.navActive : ""
+          }`}
+          onClick={() => changeTab("pricing")}
+        >
+          <span>₹</span>
+          Room Types & Pricing
         </button>
 
         <div className={styles.sidebarBottom}>
@@ -318,12 +428,15 @@ const AdminDashboard = () => {
         <header className={styles.topbar}>
           <div>
             <span className={styles.eyebrow}>PROPERTY MANAGEMENT</span>
+
             <h1>
               {selectedBooking
                 ? "Booking details"
                 : activeTab === "bookings"
-                ? "Bookings"
-                : "Room management"}
+                  ? "Bookings"
+                  : activeTab === "rooms"
+                    ? "Room management"
+                    : "Room Types & Pricing"}
             </h1>
           </div>
 
@@ -333,6 +446,7 @@ const AdminDashboard = () => {
         </header>
 
         {error && <div className={styles.error}>{error}</div>}
+
         {notice && <div className={styles.notice}>{notice}</div>}
 
         {!selectedBooking && (
@@ -341,14 +455,17 @@ const AdminDashboard = () => {
               <span>Total rooms</span>
               <strong>{summary?.total ?? rooms.length}</strong>
             </div>
+
             <div className={styles.statCard}>
               <span>Available</span>
               <strong>{summary?.available ?? 0}</strong>
             </div>
+
             <div className={styles.statCard}>
               <span>Occupied</span>
               <strong>{summary?.occupied ?? 0}</strong>
             </div>
+
             <div className={styles.statCard}>
               <span>Active bookings</span>
               <strong>{bookings.length}</strong>
@@ -356,318 +473,149 @@ const AdminDashboard = () => {
           </section>
         )}
 
+        {/* BOOKINGS PAGE */}
         {activeTab === "bookings" && (
           <section className={styles.content}>
             {selectedBooking ? (
-              <div className={styles.detailPage}>
-                <button
-                  className={styles.backBtn}
-                  onClick={() => setSelectedBooking(null)}
-                >
-                  ← Back to bookings
-                </button>
-
-                {detailsLoading ? (
-                  <p>Loading booking details...</p>
-                ) : (
-                  <>
-                    <div className={styles.detailHeader}>
-                      <div>
-                        <span className={styles.eyebrow}>BOOKING REFERENCE</span>
-                        <h2>{selectedBooking.bookingCode}</h2>
-                      </div>
-                      <span
-                        className={`${styles.badge} ${
-                          styles[selectedBooking.status]
-                        }`}
-                      >
-                        {STATUS_LABEL[selectedBooking.status] ||
-                          selectedBooking.status}
-                      </span>
-                    </div>
-
-                    <div className={styles.detailGrid}>
-                      <div className={styles.panel}>
-                        <h3>Guest information</h3>
-                        <p><strong>Name:</strong> {selectedBooking.guestName}</p>
-                        <p><strong>Email:</strong> {selectedBooking.guestEmail}</p>
-                        <p><strong>Phone:</strong> {selectedBooking.guestPhone}</p>
-                        <p><strong>Guests:</strong> {selectedBooking.guestsCount}</p>
-                      </div>
-
-                      <div className={styles.panel}>
-                        <h3>Stay details</h3>
-                        <p><strong>Check-in:</strong> {formatDate(selectedBooking.checkIn)}</p>
-                        <p><strong>Check-out:</strong> {formatDate(selectedBooking.checkOut)}</p>
-                        <p><strong>Rooms:</strong></p>
-                        {selectedBooking.bookingRooms?.map((item) => (
-                          <p key={item.id}>
-                            Room {item.room?.roomNumber || "—"} ·{" "}
-                            {item.room?.roomType?.name || "Room"}
-                          </p>
-                        ))}
-                      </div>
-
-                      <div className={styles.panel}>
-                        <h3>Payment summary</h3>
-                        <p><strong>Total:</strong> {money(selectedBooking.totalAmount)}</p>
-                        <p><strong>Advance:</strong> {money(selectedBooking.advanceAmount)}</p>
-                        <p><strong>Remaining balance:</strong> {money(selectedBooking.balanceAmount)}</p>
-                        <p className={styles.muted}>
-                          Remaining balance is collected outside this system.
-                        </p>
-                      </div>
-
-                      <div className={styles.panel}>
-                        <h3>Payment history</h3>
-                        {selectedBooking.payments?.length ? (
-                          selectedBooking.payments.map((payment) => (
-                            <div className={styles.paymentRow} key={payment.id}>
-                              <div>
-                                <strong>{payment.purpose}</strong>
-                                <span>{payment.method} · {payment.status}</span>
-                              </div>
-                              <strong>{money(payment.amount)}</strong>
-                            </div>
-                          ))
-                        ) : (
-                          <p>No payment records.</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {selectedBooking.addOns?.length > 0 && (
-                      <div className={styles.panel}>
-                        <h3>Add-ons</h3>
-                        {selectedBooking.addOns.map((item, index) => (
-                          <p key={index}>
-                            {item.name} × {item.quantity} — {money(item.totalPrice)}
-                          </p>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className={styles.actionPanel}>
-                      <h3>Reservation actions</h3>
-
-                      {selectedBooking.status === "CONFIRMED" && (
-                        <button
-                          className={styles.primaryBtn}
-                          disabled={busyId === selectedBooking.id}
-                          onClick={() => checkIn(selectedBooking)}
-                        >
-                          {busyId === selectedBooking.id
-                            ? "Processing..."
-                            : "✓ Mark check-in"}
-                        </button>
-                      )}
-
-                      {["CONFIRMED", "CHECKED_IN"].includes(
-                        selectedBooking.status
-                      ) && (
-                        <button
-                          className={styles.dangerBtn}
-                          disabled={busyId === selectedBooking.id}
-                          onClick={() => endReservation(selectedBooking)}
-                        >
-                          {selectedBooking.status === "CHECKED_IN"
-                            ? "End reservation & make vacant"
-                            : "End reservation / mark no-show"}
-                        </button>
-                      )}
-
-                      {selectedBooking.status === "CHECKED_OUT" && (
-                        <p>This reservation has already been checked out.</p>
-                      )}
-
-                      {selectedBooking.status === "NO_SHOW" && (
-                        <p>This booking has been marked as a no-show.</p>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
+              <BookingDetails
+                selectedBooking={selectedBooking}
+                detailsLoading={detailsLoading}
+                busyId={busyId}
+                onBack={backToBookings}
+                onCheckIn={() => checkIn(selectedBooking)}
+                onEndReservation={() => endReservation(selectedBooking)}
+                formatDate={formatDate}
+                money={money}
+                STATUS_LABEL={STATUS_LABEL}
+                styles={styles}
+              />
             ) : (
-              <>
-                <div className={styles.sectionHeading}>
-                  <div>
-                    <h2>Active bookings</h2>
-                    <p>Confirmed reservations and currently checked-in guests.</p>
-                  </div>
-                  <span>{bookings.length} bookings</span>
-                </div>
-
-                {bookings.length === 0 ? (
-                  <div className={styles.empty}>
-                    <h3>No active bookings</h3>
-                    <p>Confirmed bookings will appear here.</p>
-                  </div>
-                ) : (
-                  <div className={styles.bookingList}>
-                    {bookings.map((booking) => (
-                      <article className={styles.bookingCard} key={booking.id}>
-                        <div className={styles.bookingTop}>
-                          <div>
-                            <span className={styles.eyebrow}>
-                              {booking.bookingCode}
-                            </span>
-                            <h3>{booking.guestName}</h3>
-                            <p>{booking.guestPhone}</p>
-                          </div>
-
-                          <span
-                            className={`${styles.badge} ${
-                              styles[booking.status]
-                            }`}
-                          >
-                            {STATUS_LABEL[booking.status] || booking.status}
-                          </span>
-                        </div>
-
-                        <div className={styles.bookingInfo}>
-                          <div>
-                            <span>CHECK-IN</span>
-                            <strong>{formatDate(booking.checkIn)}</strong>
-                          </div>
-                          <div>
-                            <span>CHECK-OUT</span>
-                            <strong>{formatDate(booking.checkOut)}</strong>
-                          </div>
-                          <div>
-                            <span>ROOMS</span>
-                            <strong>
-                              {booking.bookingRooms?.map(
-                                (item) => item.room?.roomNumber
-                              ).filter(Boolean).join(", ") || "—"}
-                            </strong>
-                          </div>
-                        </div>
-
-                        <div className={styles.bookingBottom}>
-                          <span>
-                            Advance paid: {money(booking.advanceAmount)}
-                          </span>
-                          <button
-                            className={styles.secondaryBtn}
-                            onClick={() => openBooking(booking)}
-                          >
-                            View details →
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </>
+              <AdminBookings
+                bookings={bookings}
+                onOpenBooking={openBookingById}
+                formatDate={formatDate}
+                money={money}
+                STATUS_LABEL={STATUS_LABEL}
+                styles={styles}
+              />
             )}
           </section>
         )}
 
+        {/* ROOM MANAGEMENT PAGE */}
         {activeTab === "rooms" && (
           <section className={styles.content}>
-            <div className={styles.sectionHeading}>
+            <AdminRooms
+              rooms={rooms}
+              summary={summary}
+              roomTypes={roomTypes}
+              busyId={busyId}
+              adding={adding}
+              newRoom={newRoom}
+              setNewRoom={setNewRoom}
+              onAddRoom={addRoom}
+              onToggleActive={toggleActive}
+              onRemoveRoom={(roomId) => {
+                const room = rooms.find((item) => item.id === roomId);
+                if (room) removeRoom(room);
+              }}
+              onRefreshRooms={loadRooms}
+              onError={handleError}
+              styles={styles}
+            />
+          </section>
+        )}
+
+        {/* ROOM TYPES & PRICING PAGE */}
+        {activeTab === "pricing" && (
+          <section className={styles.content}>
+            <div className={styles.pricingHeader}>
               <div>
-                <h2>Room management</h2>
-                <p>Add rooms and manage their availability.</p>
+                <h2>Manage room prices</h2>
+                <p>
+                  Update the base price for each room category. Changes apply to
+                  new bookings only.
+                </p>
               </div>
-              <span>{rooms.length} rooms</span>
             </div>
 
-            <form className={styles.addForm} onSubmit={addRoom}>
-              <h3>Add a room</h3>
-              <div className={styles.addRow}>
-                <input
-                  placeholder="Room number"
-                  value={newRoom.roomNumber}
-                  onChange={(e) =>
-                    setNewRoom((prev) => ({
-                      ...prev,
-                      roomNumber: e.target.value,
-                    }))
-                  }
-                  required
-                />
-
-                <select
-                  value={newRoom.roomTypeId}
-                  onChange={(e) =>
-                    setNewRoom((prev) => ({
-                      ...prev,
-                      roomTypeId: e.target.value,
-                    }))
-                  }
-                  required
-                >
-                  {roomTypes.map((type) => (
-                    <option key={type.id} value={type.id}>
-                      {type.name} ({money(type.basePrice)})
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="submit"
-                  className={styles.primaryBtn}
-                  disabled={adding || roomTypes.length === 0}
-                >
-                  {adding ? "Adding..." : "Add room"}
-                </button>
-              </div>
-            </form>
-
-            <div className={styles.roomGrid}>
-              {rooms.map((room) => (
-                <article className={styles.roomCard} key={room.id}>
-                  <div className={styles.bookingTop}>
+            <div className={styles.pricingGrid}>
+              {roomTypes.map((roomType) => (
+                <div className={styles.pricingCard} key={roomType.id}>
+                  <div className={styles.pricingCardTop}>
                     <div>
-                      <h3>Room {room.roomNumber}</h3>
-                      <p>{room.roomType?.name}</p>
+                      <span className={styles.pricingLabel}>ROOM CATEGORY</span>
+                      <h3>{roomType.name}</h3>
                     </div>
-                    <span
-                      className={`${styles.badge} ${styles[room.status]}`}
-                    >
-                      {STATUS_LABEL[room.status] || room.status}
+
+                    <span className={styles.occupancyBadge}>
+                      Up to {roomType.maxOccupancy} guests
                     </span>
                   </div>
 
-                  {room.currentGuest && (
-                    <div className={styles.guestInfo}>
-                      <strong>{room.currentGuest.name}</strong>
-                      <span>{room.currentGuest.phone}</span>
-                      <span>
-                        {formatDate(room.currentGuest.checkIn)} →{" "}
-                        {formatDate(room.currentGuest.checkOut)}
-                      </span>
-                    </div>
-                  )}
-
-                  {room.upcomingBookings > 0 && (
-                    <p className={styles.muted}>
-                      {room.upcomingBookings} upcoming booking(s)
-                    </p>
-                  )}
-
-                  <div className={styles.roomActions}>
-                    <button
-                      className={styles.secondaryBtn}
-                      disabled={busyId === room.id}
-                      onClick={() => toggleActive(room)}
-                    >
-                      {room.isActive
-                        ? "Set out of service"
-                        : "Put back in service"}
-                    </button>
-                    <button
-                      className={styles.dangerBtn}
-                      disabled={busyId === room.id}
-                      onClick={() => removeRoom(room)}
-                    >
-                      Delete
-                    </button>
+                  <div className={styles.priceDisplay}>
+                    <span>Base price per night</span>
+                    <strong>{money(roomType.basePrice)}</strong>
                   </div>
-                </article>
+
+                  {editingPriceId === roomType.id ? (
+                    <div className={styles.priceEditor}>
+                      <label>New price (₹)</label>
+
+                      <input
+                        type="number"
+                        min="1"
+                        max="10000000"
+                        value={newPrice}
+                        onChange={(e) => setNewPrice(e.target.value)}
+                        placeholder="Enter new price"
+                      />
+
+                      <div className={styles.priceActions}>
+                        <button
+                          type="button"
+                          className={styles.priceCancel}
+                          disabled={savingPrice}
+                          onClick={() => {
+                            setEditingPriceId(null);
+                            setNewPrice("");
+                          }}
+                        >
+                          Cancel
+                        </button>
+
+                        <button
+                          type="button"
+                          className={styles.priceSave}
+                          disabled={savingPrice}
+                          onClick={() => updateRoomPrice(roomType.id)}
+                        >
+                          {savingPrice ? "Saving..." : "Save price"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.editPriceBtn}
+                      onClick={() => {
+                        setEditingPriceId(roomType.id);
+                        setNewPrice(String(roomType.basePrice));
+                        setError("");
+                      }}
+                    >
+                      Edit price →
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
+
+            {roomTypes.length === 0 && (
+              <div className={styles.emptyState}>
+                No active room types found.
+              </div>
+            )}
           </section>
         )}
       </main>

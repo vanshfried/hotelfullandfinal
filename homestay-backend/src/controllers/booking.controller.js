@@ -259,6 +259,16 @@ const allocateRooms = async (
     if (!roomType) {
       throw new Error("Invalid room category.");
     }
+    // Lock rooms in this category so offline blocks and online
+    // allocations cannot race against each other.
+    await tx.$queryRaw`
+  SELECT id
+  FROM "Room"
+  WHERE "roomTypeId" = ${roomType.id}
+    AND "isActive" = true
+  ORDER BY "roomNumber" ASC
+  FOR UPDATE
+`;
 
     const availableRooms = await tx.room.findMany({
       where: {
@@ -273,6 +283,17 @@ const allocateRooms = async (
               lt: checkOut,
             },
             checkOut: {
+              gt: checkIn,
+            },
+          },
+        },
+        roomBlocks: {
+          none: {
+            isActive: true,
+            startAt: {
+              lt: checkOut,
+            },
+            endAt: {
               gt: checkIn,
             },
           },
@@ -589,10 +610,7 @@ export const getMyBookings = async (req, res) => {
           },
         },
         include: bookingDetailsInclude,
-        orderBy: [
-          { checkIn: "asc" },
-          { createdAt: "desc" },
-        ],
+        orderBy: [{ checkIn: "asc" }, { createdAt: "desc" }],
       });
     });
 

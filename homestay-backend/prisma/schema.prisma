@@ -109,6 +109,7 @@ model Room {
 
   roomType     RoomType      @relation(fields: [roomTypeId], references: [id])
   bookingRooms BookingRoom[]
+  roomBlocks   RoomBlock[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -145,8 +146,8 @@ model Booking {
   balanceAmount Decimal @db.Decimal(10, 2)
 
   // Temporary room hold expiry.
-  expiresAt   DateTime?
-  confirmedAt DateTime?
+  expiresAt    DateTime?
+  confirmedAt  DateTime?
   // Admin-managed stay lifecycle
   checkedInAt  DateTime?
   checkedOutAt DateTime?
@@ -340,4 +341,29 @@ model Admin {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model RoomBlock {
+  id String @id @default(cuid())
+
+  roomId String
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  // Exact date and time, stored with timezone awareness.
+  startAt DateTime @db.Timestamptz(3)
+  endAt   DateTime @db.Timestamptz(3)
+
+  // Optional offline guest information.
+  guestName  String?
+  guestPhone String?
+  notes      String?
+
+  // Cancelled blocks are retained as history.
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([roomId, startAt, endAt])
+  @@index([isActive, endAt])
 }

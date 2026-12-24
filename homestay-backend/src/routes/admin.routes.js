@@ -1,7 +1,5 @@
-
 import express from "express";
 import adminMiddleware from "../middleware/admin.middleware.js";
-
 
 import {
   adminLogin,
@@ -16,8 +14,13 @@ import {
   getAdminBookingById,
   adminCheckInBooking,
   adminEndReservation,
-} from "../controllers/admin.controller.js";
+  updateRoomTypePrice,
 
+  // Offline room booking / blocking
+  getRoomBlocks,
+  createRoomBlock,
+  cancelRoomBlock,
+} from "../controllers/admin.controller.js";
 
 const router = express.Router();
 
@@ -33,9 +36,15 @@ router.get("/me", adminMe);
 // Room management
 router.get("/rooms", getAdminRooms);
 router.get("/room-types", getAdminRoomTypes);
+router.patch("/room-types/:id/price", updateRoomTypePrice);
 router.post("/rooms", createRoom);
 router.patch("/rooms/:id", updateRoom);
 router.delete("/rooms/:id", deleteRoom);
+
+// Offline room booking / blocking
+router.get("/rooms/:id/blocks", getRoomBlocks);
+router.post("/rooms/:id/blocks", createRoomBlock);
+router.patch("/blocks/:id/cancel", cancelRoomBlock);
 
 // Booking management
 router.get("/bookings", getAdminBookings);

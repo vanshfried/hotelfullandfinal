@@ -37,49 +37,67 @@ export const getAvailability = async (req, res) => {
 
     // 4. Fetch active room categories and their physical rooms
     const roomTypes = await prisma.$transaction(async (tx) => {
-  await releaseExpiredHolds(tx);
+      await releaseExpiredHolds(tx);
 
-  return tx.roomType.findMany({
-      where: {
-        isActive: true,
-      },
-      include: {
-        rooms: {
-          where: {
-            isActive: true,
-          },
-          include: {
-            bookingRooms: {
-              where: {
-                reservationStatus: {
-                  in: ["HELD", "CONFIRMED"],
+      return tx.roomType.findMany({
+        where: {
+          isActive: true,
+        },
+        include: {
+          rooms: {
+            where: {
+              isActive: true,
+            },
+            include: {
+              bookingRooms: {
+                where: {
+                  reservationStatus: {
+                    in: ["HELD", "CONFIRMED"],
+                  },
+                  checkIn: {
+                    lt: endDate,
+                  },
+                  checkOut: {
+                    gt: startDate,
+                  },
                 },
-                checkIn: {
-                  lt: endDate,
-                },
-                checkOut: {
-                  gt: startDate,
+                select: {
+                  id: true,
                 },
               },
-              select: {
-                id: true,
+
+              // Exclude rooms with overlapping active offline bookings.
+              roomBlocks: {
+                where: {
+                  isActive: true,
+                  startAt: {
+                    lt: endDate,
+                  },
+                  endAt: {
+                    gt: startDate,
+                  },
+                },
+                select: {
+                  id: true,
+                },
               },
             },
           },
         },
-      },
-          orderBy: {
-      basePrice: "asc",
-    },
-  });
-});
+        orderBy: {
+          basePrice: "asc",
+        },
+      });
+    });
 
     // 5. Calculate available rooms in each category
     const availability = roomTypes.map((roomType) => {
       const totalRooms = roomType.rooms.length;
 
       const bookedRooms = roomType.rooms.filter(
-        (room) => room.bookingRooms.length > 0
+        (room) =>
+          room.bookingRooms.length > 0 ||
+          room.roomBlocks.length > 0,
       ).length;
 
       return {
@@ -100,11 +118,10 @@ export const getAvailability = async (req, res) => {
       checkIn,
       checkOut,
       nights: Math.round(
-        (endDate - startDate) / (1000 * 60 * 60 * 24)
+        (endDate - startDate) / (1000 * 60 * 60 * 24),
       ),
       data: availability,
     });
-
   } catch (error) {
     console.error("Availability error:", error);
 
