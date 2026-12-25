@@ -9,8 +9,8 @@ const cancellationSchema = z.object({
 });
 
 // Check-in dates are stored as date-only values.
-// The cancellation cutoff is 24 hours before midnight
-// at the start of the check-in date in India.
+// The cutoff is 24 hours before midnight at the start
+// of the check-in date in India.
 const getCancellationCutoff = (checkIn) => {
   const date = new Date(checkIn);
 
@@ -23,7 +23,6 @@ const getCancellationCutoff = (checkIn) => {
 
   const [year, month, day] = dateString.split("-").map(Number);
 
-  // Midnight IST = previous day at 18:30 UTC.
   const checkInMidnightIST =
     Date.UTC(year, month - 1, day) - 5.5 * 60 * 60 * 1000;
 
@@ -45,14 +44,6 @@ export const cancelBookingAndRefund = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid cancellation details.",
-      });
-    }
-
-    // Keep real Razorpay refunds disabled until explicitly enabled.
-    if (process.env.ENABLE_RAZORPAY_REFUNDS !== "true") {
-      return res.status(503).json({
-        success: false,
-        message: "Online refunds are temporarily unavailable.",
       });
     }
 
@@ -87,14 +78,27 @@ export const cancelBookingAndRefund = async (req, res) => {
     const now = new Date();
     const cutoff = getCancellationCutoff(booking.checkIn);
 
-    if (now > cutoff) {
-      return res.status(400).json({
+    // Calculate the refund percentage.
+    const bookingCreatedAt = new Date(booking.createdAt);
+
+    if (Number.isNaN(bookingCreatedAt.getTime())) {
+      return res.status(409).json({
         success: false,
-        message:
-          "This booking is within 24 hours of check-in and is not eligible for a refund.",
+        message: "Unable to determine the booking creation date.",
       });
     }
 
+    const oneHourAfterBooking = bookingCreatedAt.getTime() + 60 * 60 * 1000;
+
+    let refundPercentage = 0;
+
+    if (now <= oneHourAfterBooking && now <= cutoff) {
+      refundPercentage = 90;
+    } else if (now < cutoff) {
+      refundPercentage = 50;
+    }
+
+    // Find captured advance payment.
     const capturedPayments = booking.payments.filter(
       (payment) =>
         payment.status === "CAPTURED" ||
@@ -109,7 +113,6 @@ export const cancelBookingAndRefund = async (req, res) => {
     }
 
     // Current system collects one advance payment.
-    // Refuse unexpected multiple payments until they are handled safely.
     if (capturedPayments.length !== 1) {
       return res.status(409).json({
         success: false,
@@ -138,25 +141,33 @@ export const cancelBookingAndRefund = async (req, res) => {
     }
 
     const paidPaise = Math.round(Number(payment.amount) * 100);
+
     const alreadyRefundedPaise = Math.round(
-      Number(payment.refundedAmount) * 100,
+      Number(payment.refundedAmount || 0) * 100,
     );
 
-    const refundablePaise = Math.round(paidPaise * 0.9);
-    const refundPaise = refundablePaise - alreadyRefundedPaise;
+    // Calculate the total refund entitlement from the captured advance.
+    const targetRefundPaise = Math.round(paidPaise * (refundPercentage / 100));
 
-    if (refundPaise <= 0) {
-      return res.status(409).json({
-        success: false,
-        message: "No refundable balance remains for this payment.",
-      });
-    }
+    // Subtract anything already refunded.
+    const refundPaise = Math.max(0, targetRefundPaise - alreadyRefundedPaise);
+
+    const paidAmount = new Decimal(payment.amount.toString());
 
     const refundAmount = new Decimal(refundPaise).div(100).toDecimalPlaces(2);
 
+    const totalRefundedAfterCancellation = new Decimal(
+      alreadyRefundedPaise + refundPaise,
+    ).div(100);
+
+    const cancellationFee = paidAmount
+      .minus(totalRefundedAfterCancellation)
+      .toDecimalPlaces(2);
+
     const idempotencyKey = randomUUID();
 
-    // Reserve the cancellation and refund record atomically.
+    // Cancel booking, create refund record when applicable,
+    // and release rooms atomically.
     const reservation = await prisma.$transaction(async (tx) => {
       const updatedBooking = await tx.booking.updateMany({
         where: {
@@ -176,15 +187,19 @@ export const cancelBookingAndRefund = async (req, res) => {
         throw new Error("BOOKING_ALREADY_CANCELLED");
       }
 
-      const refund = await tx.refund.create({
-        data: {
-          paymentId: payment.id,
-          idempotencyKey,
-          amount: refundAmount,
-          status: "PENDING",
-          reason: validation.data.reason || "Customer cancellation",
-        },
-      });
+      let refund = null;
+
+      if (refundPaise > 0) {
+        refund = await tx.refund.create({
+          data: {
+            paymentId: payment.id,
+            idempotencyKey,
+            amount: refundAmount,
+            status: "PENDING",
+            reason: validation.data.reason || "Customer cancellation",
+          },
+        });
+      }
 
       await tx.bookingRoom.updateMany({
         where: {
@@ -201,8 +216,47 @@ export const cancelBookingAndRefund = async (req, res) => {
       return refund;
     });
 
+    // No refund is applicable. Cancellation is already complete.
+    if (refundPaise === 0) {
+      return res.status(200).json({
+        success: true,
+        message:
+          "Booking cancelled. No refund is applicable under the cancellation policy.",
+        data: {
+          bookingId: booking.id,
+          bookingCode: booking.bookingCode,
+          bookingStatus: "CANCELLED",
+          paidAmount: paidAmount.toFixed(2),
+          refundPercentage,
+          refundAmount: "0.00",
+          cancellationFee: cancellationFee.toFixed(2),
+          refundStatus: "NOT_APPLICABLE",
+        },
+      });
+    }
+
+    // Keep actual Razorpay refund calls behind the environment switch.
+    if (process.env.ENABLE_RAZORPAY_REFUNDS !== "true") {
+      return res.status(202).json({
+        success: true,
+        message:
+          "Booking cancelled. Refund processing is disabled and requires verification.",
+        data: {
+          bookingId: booking.id,
+          bookingCode: booking.bookingCode,
+          bookingStatus: "CANCELLED",
+          paidAmount: paidAmount.toFixed(2),
+          refundPercentage,
+          refundAmount: refundAmount.toFixed(2),
+          cancellationFee: cancellationFee.toFixed(2),
+          refundStatus: "PENDING",
+          refundRecordId: reservation.id,
+        },
+      });
+    }
+
     try {
-      // Razorpay expects the refund amount in paise.
+      // Razorpay expects refund amount in paise.
       const razorpayRefund = await razorpay.payments.refund(
         payment.providerPaymentId,
         {
@@ -219,8 +273,7 @@ export const cancelBookingAndRefund = async (req, res) => {
         throw new Error("RAZORPAY_REFUND_ID_MISSING");
       }
 
-      // Save the provider ID so the webhook can identify this refund.
-      // Do NOT mark it processed here. The webhook owns final status updates.
+      // Webhook owns final refund status updates.
       await prisma.refund.update({
         where: {
           id: reservation.id,
@@ -237,11 +290,10 @@ export const cancelBookingAndRefund = async (req, res) => {
           bookingId: booking.id,
           bookingCode: booking.bookingCode,
           bookingStatus: "CANCELLED",
-          paidAmount: new Decimal(payment.amount.toString()).toFixed(2),
+          paidAmount: paidAmount.toFixed(2),
+          refundPercentage,
           refundAmount: refundAmount.toFixed(2),
-          cancellationFee: new Decimal(payment.amount.toString())
-            .minus(refundAmount)
-            .toFixed(2),
+          cancellationFee: cancellationFee.toFixed(2),
           refundStatus: "PENDING",
           razorpayRefundId: razorpayRefund.id,
         },
@@ -249,8 +301,8 @@ export const cancelBookingAndRefund = async (req, res) => {
     } catch (refundError) {
       console.error("Razorpay refund request error:", refundError);
 
-      // Keep the booking cancelled and refund record pending.
-      // Do not retry automatically: the provider may have accepted
+      // Keep booking cancelled and refund pending.
+      // Do not retry automatically because Razorpay may have accepted
       // the request even if the network response was lost.
       return res.status(202).json({
         success: true,
@@ -260,6 +312,8 @@ export const cancelBookingAndRefund = async (req, res) => {
           bookingId: booking.id,
           bookingCode: booking.bookingCode,
           bookingStatus: "CANCELLED",
+          refundPercentage,
+          refundAmount: refundAmount.toFixed(2),
           refundStatus: "PENDING",
           refundRecordId: reservation.id,
         },
@@ -337,8 +391,7 @@ export const getMyRefundHistory = async (req, res) => {
 
     refundHistory.sort(
       (a, b) =>
-        new Date(b.requestedAt).getTime() -
-        new Date(a.requestedAt).getTime(),
+        new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime(),
     );
 
     return res.status(200).json({
